@@ -1,0 +1,264 @@
+<!-- templates/inventory/product_form.html -->
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Inventory System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0 fw-bold">
+                            <i class="fas fa-{{ product|yesno:'edit,plus-circle' }} me-2" style="color: #4F46E5;"></i>
+                            {{ title }}
+                        </h4>
+                        <p class="text-muted mb-0 mt-1">Fill in the product details below</p>
+                    </div>
+                    <a href="{% url 'inventory:product_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to List
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Basic Information -->
+                    <h6 class="fw-bold mb-3 pb-2 border-bottom">
+                        <i class="fas fa-info-circle me-2" style="color: #4F46E5;"></i>
+                        Basic Information
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label fw-semibold">
+                                Product Name <span class="text-danger">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.sku.id_for_label }}" class="form-label fw-semibold">
+                                SKU <span class="text-danger">*</span>
+                            </label>
+                            {{ form.sku }}
+                            {% if form.sku.errors %}
+                                <div class="text-danger small mt-1">{{ form.sku.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.barcode.id_for_label }}" class="form-label fw-semibold">
+                                Barcode
+                            </label>
+                            {{ form.barcode }}
+                            {% if form.barcode.errors %}
+                                <div class="text-danger small mt-1">{{ form.barcode.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">
+                                Category <span class="text-danger">*</span>
+                            </label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.brand.id_for_label }}" class="form-label fw-semibold">
+                                Brand
+                            </label>
+                            {{ form.brand }}
+                            {% if form.brand.errors %}
+                                <div class="text-danger small mt-1">{{ form.brand.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+                            Description
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Pricing -->
+                    <h6 class="fw-bold mb-3 pb-2 border-bottom mt-4">
+                        <i class="fas fa-dollar-sign me-2" style="color: #4F46E5;"></i>
+                        Pricing & Tax
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.purchase_price.id_for_label }}" class="form-label fw-semibold">
+                                Purchase Price <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">Rs</span>
+                                {{ form.purchase_price }}
+                            </div>
+                            {% if form.purchase_price.errors %}
+                                <div class="text-danger small mt-1">{{ form.purchase_price.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.selling_price.id_for_label }}" class="form-label fw-semibold">
+                                Selling Price <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">Rs</span>
+                                {{ form.selling_price }}
+                            </div>
+                            {% if form.selling_price.errors %}
+                                <div class="text-danger small mt-1">{{ form.selling_price.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.wholesale_price.id_for_label }}" class="form-label fw-semibold">
+                                Wholesale Price
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">Rs</span>
+                                {{ form.wholesale_price }}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.tax_rate.id_for_label }}" class="form-label fw-semibold">
+                                Tax Rate (%)
+                            </label>
+                            <div class="input-group">
+                                {{ form.tax_rate }}
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stock Information -->
+                    <h6 class="fw-bold mb-3 pb-2 border-bottom mt-4">
+                        <i class="fas fa-warehouse me-2" style="color: #4F46E5;"></i>
+                        Stock Information
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.quantity.id_for_label }}" class="form-label fw-semibold">
+                                Initial Quantity
+                            </label>
+                            {{ form.quantity }}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.minimum_stock.id_for_label }}" class="form-label fw-semibold">
+                                Minimum Stock Level
+                            </label>
+                            {{ form.minimum_stock }}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.maximum_stock.id_for_label }}" class="form-label fw-semibold">
+                                Maximum Stock Level
+                            </label>
+                            {{ form.maximum_stock }}
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="{{ form.unit.id_for_label }}" class="form-label fw-semibold">
+                                Unit of Measurement
+                            </label>
+                            {{ form.unit }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.location.id_for_label }}" class="form-label fw-semibold">
+                                Warehouse Location
+                            </label>
+                            {{ form.location }}
+                            <small class="text-muted d-block">e.g., Aisle 2, Shelf B, Rack 3</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.image.id_for_label }}" class="form-label fw-semibold">
+                                Product Image
+                            </label>
+                            {{ form.image }}
+                            {% if product.image %}
+                                <div class="mt-2">
+                                    <img src="{{ product.image.url }}" width="80" height="80" class="rounded border">
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Status -->
+                    <h6 class="fw-bold mb-3 pb-2 border-bottom mt-4">
+                        <i class="fas fa-toggle-on me-2" style="color: #4F46E5;"></i>
+                        Status
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-check mb-2">
+                                {{ form.is_active }}
+                                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                    <i class="fas fa-check-circle text-success me-1"></i>Active Product
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mb-2">
+                                {{ form.is_featured }}
+                                <label class="form-check-label" for="{{ form.is_featured.id_for_label }}">
+                                    <i class="fas fa-star text-warning me-1"></i>Featured Product
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.specifications.id_for_label }}" class="form-label fw-semibold">
+                            Specifications (JSON format)
+                        </label>
+                        {{ form.specifications }}
+                        <small class="text-muted d-block">
+                            Example: {"color": "Black", "size": "Large", "weight": "1.5kg"}
+                        </small>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'inventory:product_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>{% if product %}Update Product{% else %}Create Product{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

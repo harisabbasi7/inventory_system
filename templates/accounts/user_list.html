@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block breadcrumb %}Admin / Users{% endblock %}
+{% block nav_users %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-header-title">👤 User Management</div>
+    <div class="page-header-sub">Manage system users and roles</div>
+  </div>
+  <a href="{% url 'accounts:create_user' %}" class="btn-pro btn-primary">+ New User</a>
+</div>
+
+<div class="card">
+  <table class="pro-table">
+    <thead>
+      <tr>
+        <th>Username</th><th>Full Name</th><th>Email</th>
+        <th>Role</th><th>Phone</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="text-bold mono">{{ u.username }}</td>
+        <td>{{ u.get_full_name|default:"—" }}</td>
+        <td style="color:var(--text-muted);">{{ u.email|default:"—" }}</td>
+        <td>
+          <span class="badge-pill
+            {% if u.role == 'admin' %}badge-danger
+            {% elif u.role == 'manager' %}badge-warning
+            {% elif u.role == 'cashier' %}badge-info
+            {% else %}badge-neutral{% endif %}">
+            {{ u.get_role_display|default:u.role }}
+          </span>
+        </td>
+        <td style="color:var(--text-muted);">{{ u.phone|default:"—" }}</td>
+        <td>
+          <span class="badge-pill {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">
+            {% if u.is_active %}Active{% else %}Inactive{% endif %}
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{% url 'accounts:toggle_user_active' u.pk %}" class="btn-pro btn-outline btn-sm">
+              {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+            </a>
+            <a href="{% url 'accounts:reset_user_password' u.pk %}" class="btn-pro btn-outline btn-sm">Reset PW</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">
+        <div class="empty-state">
+          <div class="icon">👤</div>
+          <div class="title">No users found</div>
+          <div class="sub">Create your first user to get started</div>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

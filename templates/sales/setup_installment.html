@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Setup Installment — Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .back-link { font-size:13px; color:var(--muted); text-decoration:none; display:inline-flex; align-items:center; gap:5px; margin-bottom:12px; transition:color 0.15s; }
+  .back-link:hover { color:var(--accent); }
+
+  .page-header { margin-bottom:28px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 4px; }
+  .page-header p  { font-size:13px; color:var(--muted); margin:0; }
+
+  .setup-grid { display:grid; grid-template-columns:1fr 300px; gap:20px; align-items:start; }
+
+  .form-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow); }
+  .form-section-title { font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; padding-bottom:8px; border-bottom:0.5px solid var(--border); }
+
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .form-row.single { grid-template-columns:1fr; }
+  .form-group { display:flex; flex-direction:column; gap:5px; }
+  .form-label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+  .form-label .req { color:var(--rose); margin-left:2px; }
+  .form-input, .form-select {
+    padding:10px 13px; border-radius:10px; border:0.5px solid var(--border);
+    background:var(--surface2); color:var(--ink); font-size:13px;
+    font-family:'Syne',sans-serif; outline:none; transition:border-color 0.15s; width:100%; appearance:none;
+  }
+  .form-input:focus, .form-select:focus { border-color:var(--accent); background:var(--surface); }
+  .form-hint { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .form-actions { display:flex; gap:10px; margin-top:24px; padding-top:18px; border-top:0.5px solid var(--border); }
+  .btn-submit { padding:11px 24px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:'Syne',sans-serif; transition:background 0.15s; display:inline-flex; align-items:center; gap:7px; }
+  .btn-submit:hover { background:#4a38d4; }
+  .btn-cancel { padding:11px 20px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.15s; text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+  .btn-cancel:hover { border-color:var(--rose); color:var(--rose); }
+
+  /* Summary card */
+  .summary-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:22px; box-shadow:var(--shadow); position:sticky; top:80px; }
+  .summary-title { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:16px; }
+  .sum-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:0.5px solid var(--border); font-size:13px; }
+  .sum-row:last-child { border-bottom:none; }
+  .sum-label { color:var(--muted); }
+  .sum-val   { font-family:'DM Mono',monospace; font-weight:700; color:var(--ink); }
+
+  .calc-preview { background:var(--surface2); border:0.5px solid var(--border); border-radius:12px; padding:14px; margin-top:16px; }
+  .calc-title { font-size:11px; font-weight:700; color:var(--muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.08em; }
+  .calc-row  { display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; }
+  .calc-label { color:var(--muted); }
+  .calc-val   { font-family:'DM Mono',monospace; font-weight:700; color:var(--ink); }
+  .calc-total { font-size:14px; font-weight:800; color:var(--accent); border-top:0.5px solid var(--border); padding-top:8px; margin-top:4px; }
+
+  @media(max-width:768px) { .setup-grid { grid-template-columns:1fr; } .form-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<a href="{% url 'sales:invoice_detail' invoice.pk %}" class="back-link">
+  <i class="ti ti-arrow-left"></i> Back to Invoice
+</a>
+
+<div class="page-header">
+  <h2><i class="ti ti-calendar-repeat me-2" style="color:var(--accent)"></i>Setup Installment Plan</h2>
+  <p>Invoice #{{ invoice.invoice_number }} · Total: Rs. {{ invoice.grand_total|floatformat:2 }}</p>
+</div>
+
+<div class="setup-grid">
+
+  <div class="form-card">
+    <form method="POST" id="installmentForm">
+      {% csrf_token %}
+
+      <div class="form-section-title">Payment Structure</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Down Payment (Rs.) <span class="req">*</span></label>
+          <input type="number" name="down_payment" class="form-input" min="0" step="0.01"
+                 value="0" id="downPayment" oninput="updatePreview()" required>
+          <span class="form-hint">Initial payment at time of sale</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Number of Installments <span class="req">*</span></label>
+          <input type="number" name="total_installments" class="form-input" min="1" max="60"
+                 value="12" id="numInstallments" oninput="updatePreview()" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Frequency <span class="req">*</span></label>
+          <select name="frequency" class="form-select" id="frequency" onchange="updatePreview()">
+            {% for val, label in frequency_choices %}
+            <option value="{{ val }}" {% if val == 'monthly' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Markup Rate (%)</label>
+          <input type="number" name="markup_rate" class="form-input" min="0" max="100" step="0.1"
+                 value="0" id="markupRate" oninput="updatePreview()">
+          <span class="form-hint">0% for interest-free</span>
+        </div>
+      </div>
+
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">First Installment Date <span class="req">*</span></label>
+          <input type="date" name="start_date" class="form-input" id="startDate" required>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-submit">
+          <i class="ti ti-check"></i> Create Plan
+        </button>
+        <a href="{% url 'sales:invoice_detail' invoice.pk %}" class="btn-cancel">
+          <i class="ti ti-x"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-card">
+    <div class="summary-title">Invoice Summary</div>
+    <div class="sum-row">
+      <span class="sum-label">Invoice #</span>
+      <span class="sum-val" style="color:var(--accent)">{{ invoice.invoice_number }}</span>
+    </div>
+    <div class="sum-row">
+      <span class="sum-label">Customer</span>
+      <span class="sum-val" style="font-size:12px">{{ invoice.customer.name|default:"Walk-in" }}</span>
+    </div>
+    <div class="sum-row">
+      <span class="sum-label">Grand Total</span>
+      <span class="sum-val">Rs. {{ invoice.grand_total|floatformat:2 }}</span>
+    </div>
+
+    <div class="calc-preview">
+      <div class="calc-title">Live Preview</div>
+      <div class="calc-row">
+        <span class="calc-label">Grand Total</span>
+        <span class="calc-val" id="previewTotal">Rs. {{ invoice.grand_total|floatformat:2 }}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Down Payment</span>
+        <span class="calc-val" id="previewDown">Rs. 0.00</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Principal</span>
+        <span class="calc-val" id="previewPrincipal">Rs. {{ invoice.grand_total|floatformat:2 }}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-label">Markup</span>
+        <span class="calc-val" id="previewMarkup">Rs. 0.00</span>
+      </div>
+      <div class="calc-row calc-total">
+        <span class="calc-label" style="font-weight:700;color:var(--ink)">Per Installment</span>
+        <span class="calc-val" id="previewInstallment" style="color:var(--accent)">Rs. —</span>
+      </div>
+      <div class="calc-row" style="margin-top:6px">
+        <span class="calc-label" style="font-weight:600;color:var(--ink)">Total Payable</span>
+        <span class="calc-val" id="previewPayable" style="color:var(--ink);font-size:14px">Rs. —</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const grandTotal = {{ invoice.grand_total }};
+
+// Set default start date to tomorrow
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+document.getElementById('startDate').value = tomorrow.toISOString().split('T')[0];
+
+function updatePreview() {
+  const down       = parseFloat(document.getElementById('downPayment').value) || 0;
+  const n          = parseInt(document.getElementById('numInstallments').value) || 1;
+  const markup     = parseFloat(document.getElementById('markupRate').value) || 0;
+  const principal  = Math.max(0, grandTotal - down);
+  const markupAmt  = principal * (markup / 100);
+  const financed   = principal + markupAmt;
+  const perInst    = n > 0 ? financed / n : 0;
+  const totalPay   = down + financed;
+
+  document.getElementById('previewDown').textContent        = 'Rs. ' + down.toFixed(2);
+  document.getElementById('previewPrincipal').textContent   = 'Rs. ' + principal.toFixed(2);
+  document.getElementById('previewMarkup').textContent      = 'Rs. ' + markupAmt.toFixed(2);
+  document.getElementById('previewInstallment').textContent = 'Rs. ' + perInst.toFixed(2);
+  document.getElementById('previewPayable').textContent     = 'Rs. ' + totalPay.toFixed(2);
+}
+
+updatePreview();
+</script>
+{% endblock %}

@@ -1,0 +1,190 @@
+<!-- templates/sales/order_detail.html -->
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.id }} - Sales{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'sales:dashboard' %}">Sales</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'sales:order_list' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Order #{{ order.id }}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Order Items -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Order Items</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>SKU</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items.all %}
+                            <tr>
+                                <td>{{ item.product.name }}</td>
+                                <td><code>{{ item.product.sku }}</code></td>
+                                <td>{{ item.quantity }}</td>
+                                <td>Rs.{{ item.unit_price|floatformat:2 }}</td>
+                                <td class="fw-bold">Rs.{{ item.total_price|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text-end fw-bold">Subtotal:</td>
+                                <td>Rs.{{ order.subtotal|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Tax ({{ order.tax_rate }}%):</td>
+                                <td>Rs.{{ order.tax_amount|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Discount:</td>
+                                <td>-Rs.{{ order.discount_amount|floatformat:2 }}</td>
+                            </tr>
+                            <tr class="table-primary">
+                                <td colspan="4" class="text-end fw-bold">Total:</td>
+                                <td class="fw-bold">Rs.{{ order.total_amount|floatformat:2 }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Order Information -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Order Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <td class="text-muted">Order #:</td>
+                        <td class="fw-bold">#{{ order.id }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Date:</td>
+                        <td>{{ order.created_at|date:"Y-m-d H:i:s" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Status:</td>
+                        <td>
+                            <span class="badge {% if order.status == 'completed' %}bg-success{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-warning{% endif %}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Payment:</td>
+                        <td>
+                            <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'partial' %}bg-warning{% else %}bg-danger{% endif %}">
+                                {{ order.get_payment_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Payment Method:</td>
+                        <td>{{ order.get_payment_method_display }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Customer Information -->
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Customer Information</h5>
+            </div>
+            <div class="card-body">
+                {% if order.customer %}
+                <p class="mb-1"><strong>{{ order.customer.name }}</strong></p>
+                <p class="mb-1 text-muted"><i class="fas fa-phone me-2"></i>{{ order.customer.phone }}</p>
+                <p class="mb-0 text-muted"><i class="fas fa-envelope me-2"></i>{{ order.customer.email }}</p>
+                {% else %}
+                <p class="text-muted mb-0">Walk-in Customer</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold">Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'sales:order_receipt' order.pk %}" class="btn btn-primary">
+                        <i class="fas fa-print me-2"></i>Print Receipt
+                    </a>
+                    {% if order.status == 'draft' %}
+                    <button class="btn btn-success" onclick="confirmOrder({{ order.pk }})">
+                        <i class="fas fa-check-circle me-2"></i>Confirm Order
+                    </button>
+                    <button class="btn btn-danger" onclick="cancelOrder({{ order.pk }})">
+                        <i class="fas fa-times-circle me-2"></i>Cancel Order
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function confirmOrder(orderId) {
+        if (confirm('Confirm this order?')) {
+            fetch(`/sales/orders/Rs{orderId}/confirm/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error confirming order');
+                }
+            });
+        }
+    }
+    
+    function cancelOrder(orderId) {
+        if (confirm('Cancel this order?')) {
+            fetch(`/sales/orders/Rs{orderId}/cancel/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error cancelling order');
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

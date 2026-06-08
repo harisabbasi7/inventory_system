@@ -1,0 +1,151 @@
+<!-- templates/inventory/stock_movements.html -->
+{% extends 'base.html' %}
+
+{% block title %}Stock Movements - Inventory System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="fas fa-history me-2" style="color: #4F46E5;"></i>
+            Stock Movement History
+        </h2>
+        <p class="text-muted">Track all inventory transactions</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="Search product, SKU, reference..." value="{{ search_query }}">
+            </div>
+            <div class="col-md-3">
+                <select name="type" class="form-select">
+                    <option value="">All Movements</option>
+                    <option value="purchase" {% if movement_type == 'purchase' %}selected{% endif %}>Purchase Order</option>
+                    <option value="sale" {% if movement_type == 'sale' %}selected{% endif %}>Sale</option>
+                    <option value="return" {% if movement_type == 'return' %}selected{% endif %}>Customer Return</option>
+                    <option value="adjustment" {% if movement_type == 'adjustment' %}selected{% endif %}>Stock Adjustment</option>
+                    <option value="damage" {% if movement_type == 'damage' %}selected{% endif %}>Damaged/Lost</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="date_from" class="form-control" placeholder="From Date" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter me-2"></i>Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Movements Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Product</th>
+                        <th>Type</th>
+                        <th>Quantity</th>
+                        <th>Stock Change</th>
+                        <th>Reference</th>
+                        <th>Performed By</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>
+                            <small>{{ movement.created_at|date:"Y-m-d H:i" }}</small>
+                            <br>
+                            <small class="text-muted">{{ movement.created_at|timesince }} ago</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'inventory:product_detail' movement.product.pk %}" class="text-decoration-none fw-semibold">
+                                {{ movement.product.name }}
+                            </a>
+                            <br>
+                            <small class="text-muted">SKU: {{ movement.product.sku }}</small>
+                        </td>
+                        <td>
+                            <span class="badge {% if movement.movement_type == 'purchase' %}bg-success
+                                          {% elif movement.movement_type == 'sale' %}bg-primary
+                                          {% elif movement.movement_type == 'return' %}bg-info
+                                          {% elif movement.movement_type == 'adjustment' %}bg-secondary
+                                          {% else %}bg-danger{% endif %}">
+                                {{ movement.get_movement_type_display }}
+                            </span>
+                        </td>
+                        <td class="fw-bold">{{ movement.quantity }}</td>
+                        <td>
+                            <span class="text-muted">{{ movement.previous_quantity }}</span>
+                            <i class="fas fa-arrow-right mx-1 fa-xs"></i>
+                            <span class="fw-semibold">{{ movement.new_quantity }}</span>
+                        </td>
+                        <td><code>{{ movement.reference_id|default:"-" }}</code></td>
+                        <td>
+                            <small>{{ movement.created_by.get_full_name|default:movement.created_by.username }}</small>
+                        </td>
+                        <td>
+                            <small class="text-muted">{{ movement.notes|truncatechars:30|default:"-" }}</small>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3 d-block"></i>
+                            <p class="text-muted mb-0">No stock movements found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div class="card-footer bg-white">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if movement_type %}&type={{ movement_type }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if movement_type %}&type={{ movement_type }}{% endif %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if movement_type %}&type={{ movement_type }}{% endif %}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

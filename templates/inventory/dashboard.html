@@ -1,0 +1,207 @@
+<!-- templates/inventory/dashboard.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inventory Dashboard - Inventory System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">
+        <i class="fas fa-boxes me-2" style="color: #4F46E5;"></i>
+        Inventory Dashboard
+    </h2>
+    <p class="text-muted">Track your inventory performance and stock levels</p>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);">
+                <i class="fas fa-box" style="color: #4F46E5;"></i>
+            </div>
+            <h3 class="mb-0">{{ total_products }}</h3>
+            <p class="text-muted mb-0">Total Products</p>
+            <small class="text-success">
+                <i class="fas fa-check-circle"></i> Active Products
+            </small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #F59E0B20;">
+                <i class="fas fa-exclamation-triangle" style="color: #F59E0B;"></i>
+            </div>
+            <h3 class="mb-0">{{ low_stock_count }}</h3>
+            <p class="text-muted mb-0">Low Stock Items</p>
+            <small class="text-warning">
+                <i class="fas fa-arrow-down"></i> Need attention
+            </small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #EF444420;">
+                <i class="fas fa-times-circle" style="color: #EF4444;"></i>
+            </div>
+            <h3 class="mb-0">{{ out_of_stock_count }}</h3>
+            <p class="text-muted mb-0">Out of Stock</p>
+            <small class="text-danger">
+                <i class="fas fa-exclamation-circle"></i> Immediate action
+            </small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #10B98120;">
+                <i class="fas fa-dollar-sign" style="color: #10B981;"></i>
+            </div>
+            <h3 class="mb-0">Rs.{{ total_stock_value|floatformat:2 }}</h3>
+            <p class="text-muted mb-0">Stock Value</p>
+            <small class="text-success">
+                <i class="fas fa-chart-line"></i> Total investment
+            </small>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Low Stock Products -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-exclamation-triangle me-2" style="color: #F59E0B;"></i>
+                    Low Stock Alerts
+                </h5>
+                <a href="{% url 'inventory:low_stock' %}" class="btn btn-sm btn-outline-warning">
+                    View All <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for product in low_stock_products %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0">{{ product.name }}</h6>
+                                <small class="text-muted">SKU: {{ product.sku }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-warning mb-1">Low Stock</span>
+                                <br>
+                                <small>Stock: <strong class="text-danger">{{ product.quantity }}</strong> / {{ product.minimum_stock }}</small>
+                            </div>
+                        </div>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-warning" style="width: {% widthratio product.quantity product.minimum_stock 100 %}%"></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="list-group-item text-center py-4">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2 d-block"></i>
+                        <p class="text-muted mb-0">No low stock products! Everything is well-stocked.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Stock Movements -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">
+                    <i class="fas fa-history me-2" style="color: #4F46E5;"></i>
+                    Recent Movements
+                </h5>
+                <a href="{% url 'inventory:stock_movements' %}" class="btn btn-sm btn-outline-primary">
+                    View All <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for movement in recent_movements %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-0">{{ movement.product.name }}</h6>
+                                <small class="text-muted">
+                                    {{ movement.get_movement_type_display }} • by {{ movement.created_by.get_full_name|default:movement.created_by.username }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge {% if movement.movement_type == 'purchase' %}bg-success{% elif movement.movement_type == 'sale' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                    {{ movement.quantity }} units
+                                </span>
+                                <br>
+                                <small class="text-muted">{{ movement.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="list-group-item text-center py-4">
+                        <i class="fas fa-box-open fa-2x text-muted mb-2 d-block"></i>
+                        <p class="text-muted mb-0">No stock movements recorded yet.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Products by Value -->
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold">
+            <i class="fas fa-chart-line me-2" style="color: #4F46E5;"></i>
+            Top Products by Stock Value
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in top_products %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'inventory:product_detail' product.pk %}" class="text-decoration-none fw-semibold">
+                                {{ product.name }}
+                            </a>
+                        </td>
+                        <td><code>{{ product.sku }}</code></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>
+                            <span class="{% if product.is_low_stock %}text-danger{% endif %}">
+                                {{ product.quantity }} {{ product.unit }}
+                            </span>
+                        </td>
+                        <td>Rs.{{ product.purchase_price|floatformat:2 }}</td>
+                        <td class="fw-bold">Rs.{{ product.stock_value|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4">
+                            <i class="fas fa-box fa-2x text-muted mb-2 d-block"></i>
+                            <p class="text-muted mb-0">No products found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

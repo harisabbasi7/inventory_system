@@ -1,0 +1,89 @@
+<!-- templates/sales/receipt.html -->
+{% extends 'base_print.html' %}
+
+{% block title %}Receipt #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="receipt-container" style="max-width: 400px; margin: 0 auto; padding: 20px;">
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h3 class="fw-bold">InventoryPro</h3>
+        <p class="text-muted mb-1">123 Business Street</p>
+        <p class="text-muted mb-1">Phone: +1 234 567 890</p>
+        <p class="text-muted">Email: info@inventorypro.com</p>
+        <hr>
+        <h5>SALES RECEIPT</h5>
+        <p class="mb-0">Order #: {{ order.id }}</p>
+        <p class="mb-0">Date: {{ order.created_at|date:"Y-m-d H:i" }}</p>
+    </div>
+
+    <!-- Customer Info -->
+    <div class="mb-3">
+        <strong>Customer:</strong>
+        {% if order.customer %}
+        <p class="mb-0">{{ order.customer.name }}</p>
+        <p class="mb-0 text-muted">{{ order.customer.phone }}</p>
+        {% else %}
+        <p class="mb-0">Walk-in Customer</p>
+        {% endif %}
+    </div>
+
+    <!-- Items -->
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-end">Rs.{{ item.unit_price|floatformat:2 }}</td>
+                <td class="text-end">Rs.{{ item.total_price|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                <td class="text-end">Rs.{{ order.subtotal|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td colspan="3" class="text-end">Tax:</td>
+                <td class="text-end">Rs.{{ order.tax_amount|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                <td class="text-end"><strong>Rs.{{ order.total_amount|floatformat:2 }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Payment Info -->
+    <div class="mb-3">
+        <strong>Payment Method:</strong> {{ order.get_payment_method_display }}<br>
+        <strong>Payment Status:</strong> {{ order.get_payment_status_display }}
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-4">
+        <hr>
+        <p class="text-muted small mb-0">Thank you for your business!</p>
+        <p class="text-muted small">This is a computer generated receipt</p>
+        <button class="btn btn-primary mt-3" onclick="window.print()">
+            <i class="fas fa-print me-2"></i>Print Receipt
+        </button>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        window.print();
+    }
+</script>
+{% endblock %}

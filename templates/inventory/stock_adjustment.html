@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% block title %}Adjust Stock — {{ product.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .back-link { font-size:13px; color:var(--muted); text-decoration:none; display:inline-flex; align-items:center; gap:5px; margin-bottom:12px; transition:color 0.15s; }
+  .back-link:hover { color:var(--accent); }
+
+  .page-header { margin-bottom:24px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 4px; }
+  .page-header p  { font-size:13px; color:var(--muted); margin:0; }
+
+  .adjust-grid { display:grid; grid-template-columns:1fr 300px; gap:20px; align-items:start; }
+
+  .form-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow); }
+  .section-title { font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; padding-bottom:8px; border-bottom:0.5px solid var(--border); }
+
+  .stock-info-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:22px; }
+  .stock-info-item { background:var(--surface2); border:0.5px solid var(--border); border-radius:12px; padding:14px; text-align:center; }
+  .stock-info-val   { font-size:22px; font-weight:800; font-family:'DM Mono',monospace; color:var(--ink); line-height:1; }
+  .stock-info-label { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; display:block; }
+  .form-label .req { color:var(--rose); margin-left:2px; }
+
+  .form-select, .form-input, .form-textarea {
+    width:100%; padding:10px 13px; border-radius:10px;
+    border:0.5px solid var(--border); background:var(--surface2);
+    color:var(--ink); font-size:13px; font-family:'Syne',sans-serif;
+    outline:none; transition:border-color 0.15s; appearance:none;
+  }
+  .form-select:focus, .form-input:focus, .form-textarea:focus { border-color:var(--accent); background:var(--surface); }
+  .form-textarea { resize:vertical; min-height:80px; }
+  .form-hint { font-size:11px; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px; }
+
+  .impact-box { border-radius:12px; padding:14px 16px; margin-top:6px; font-size:13px; display:flex; align-items:center; gap:10px; }
+  .impact-add { background:rgba(0,196,154,0.08); border:0.5px solid rgba(0,196,154,0.2); color:#007a60; }
+  .impact-sub { background:rgba(232,65,125,0.08); border:0.5px solid rgba(232,65,125,0.2); color:var(--rose); }
+  .impact-set { background:rgba(245,166,35,0.08); border:0.5px solid rgba(245,166,35,0.2); color:#b07400; }
+
+  .form-actions { display:flex; gap:10px; margin-top:22px; padding-top:18px; border-top:0.5px solid var(--border); }
+  .btn-submit { padding:11px 24px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:'Syne',sans-serif; transition:background 0.15s; display:inline-flex; align-items:center; gap:7px; }
+  .btn-submit:hover { background:#4a38d4; }
+  .btn-cancel { padding:11px 20px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.15s; text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+  .btn-cancel:hover { border-color:var(--rose); color:var(--rose); }
+
+  /* Side card */
+  .side-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+  .tip-row { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:0.5px solid var(--border); }
+  .tip-row:last-child { border-bottom:none; }
+  .tip-icon { width:28px; height:28px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; margin-top:1px; }
+  .tip-add { background:rgba(0,196,154,0.1);  color:#009977; }
+  .tip-sub { background:rgba(232,65,125,0.1); color:var(--rose); }
+  .tip-set { background:rgba(245,166,35,0.1); color:#b07400; }
+  .tip-name { font-size:12px; font-weight:700; color:var(--ink); }
+  .tip-desc { font-size:11px; color:var(--muted); margin-top:1px; }
+
+  @media(max-width:768px) { .adjust-grid { grid-template-columns:1fr; } .stock-info-strip { grid-template-columns:repeat(3,1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<a href="{% url 'inventory:product_detail' product.pk %}" class="back-link">
+  <i class="ti ti-arrow-left"></i> Back to Product
+</a>
+
+<div class="page-header">
+  <h2><i class="ti ti-adjustments me-2" style="color:var(--accent)"></i>Adjust Stock</h2>
+  <p>{{ product.name }} &nbsp;·&nbsp; SKU: {{ product.sku }}</p>
+</div>
+
+<div class="adjust-grid">
+
+  <div class="form-card">
+
+    <!-- Current stock strip -->
+    <div class="section-title">Current Stock Levels</div>
+    <div class="stock-info-strip">
+      <div class="stock-info-item">
+        <div class="stock-info-val" id="currentStockVal">{{ product.quantity }}</div>
+        <div class="stock-info-label">Current Stock</div>
+      </div>
+      <div class="stock-info-item">
+        <div class="stock-info-val" style="color:var(--amber)">{{ product.minimum_stock }}</div>
+        <div class="stock-info-label">Minimum Level</div>
+      </div>
+      <div class="stock-info-item">
+        <div class="stock-info-val" style="color:#009977">{{ product.maximum_stock }}</div>
+        <div class="stock-info-label">Maximum Level</div>
+      </div>
+    </div>
+
+    <div class="section-title">Adjustment Details</div>
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Movement Type <span class="req">*</span></label>
+        <select name="movement_type" class="form-select" id="movementType" onchange="updateImpact()" required>
+          <option value="">— Select type —</option>
+          <option value="purchase">📦 Purchase / Restock</option>
+          <option value="return">↩️ Customer Return</option>
+          <option value="transfer">🔄 Stock Transfer (In)</option>
+          <option value="sale">🛒 Sale</option>
+          <option value="damage">⚠️ Damaged / Lost</option>
+          <option value="adjustment">✏️ Manual Adjustment</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Quantity <span class="req">*</span></label>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="number" name="quantity" class="form-input" id="quantityInput"
+                 min="0" step="0.001" placeholder="0" oninput="updateImpact()" required>
+          <span style="font-size:13px;color:var(--muted);white-space:nowrap;font-weight:600">{{ product.unit }}</span>
+        </div>
+        <div class="form-hint" id="qtyHint">
+          <i class="ti ti-info-circle" style="font-size:13px"></i>
+          Select a movement type first
+        </div>
+      </div>
+
+      <!-- Impact preview -->
+      <div class="impact-box impact-set" id="impactBox" style="display:none;">
+        <i class="ti ti-arrow-right" style="font-size:18px;flex-shrink:0" id="impactIcon"></i>
+        <div>
+          <span id="impactText">Stock will change from <strong>{{ product.quantity }}</strong> to <strong id="newStockVal">{{ product.quantity }}</strong> {{ product.unit }}</span>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:16px;">
+        <label class="form-label">Notes / Reason</label>
+        <textarea name="notes" class="form-textarea" placeholder="e.g. Received from supplier ABC, PO #12345…"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-submit">
+          <i class="ti ti-check"></i> Apply Adjustment
+        </button>
+        <a href="{% url 'inventory:product_detail' product.pk %}" class="btn-cancel">
+          <i class="ti ti-x"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tips -->
+  <div class="side-card">
+    <div class="section-title">Movement Types</div>
+    <div class="tip-row">
+      <div class="tip-icon tip-add"><i class="ti ti-package"></i></div>
+      <div><div class="tip-name">Purchase / Restock</div><div class="tip-desc">Receiving new stock from a supplier</div></div>
+    </div>
+    <div class="tip-row">
+      <div class="tip-icon tip-add"><i class="ti ti-arrow-back"></i></div>
+      <div><div class="tip-name">Customer Return</div><div class="tip-desc">Customer returned a product back to stock</div></div>
+    </div>
+    <div class="tip-row">
+      <div class="tip-icon tip-add"><i class="ti ti-repeat"></i></div>
+      <div><div class="tip-name">Transfer In</div><div class="tip-desc">Stock moved in from another location</div></div>
+    </div>
+    <div class="tip-row">
+      <div class="tip-icon tip-sub"><i class="ti ti-shopping-cart"></i></div>
+      <div><div class="tip-name">Sale</div><div class="tip-desc">Manual stock deduction for a sale</div></div>
+    </div>
+    <div class="tip-row">
+      <div class="tip-icon tip-sub"><i class="ti ti-alert-triangle"></i></div>
+      <div><div class="tip-name">Damaged / Lost</div><div class="tip-desc">Items that are damaged or missing</div></div>
+    </div>
+    <div class="tip-row">
+      <div class="tip-icon tip-set"><i class="ti ti-edit"></i></div>
+      <div><div class="tip-name">Manual Adjustment</div><div class="tip-desc">Set stock to a specific value (e.g. after a count)</div></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const currentStock = parseFloat('{{ product.quantity }}') || 0;
+const minStock     = parseFloat('{{ product.minimum_stock }}') || 0;
+
+const ADD_TYPES = ['purchase', 'return', 'transfer'];
+const SUB_TYPES = ['sale', 'damage'];
+const SET_TYPES = ['adjustment'];
+
+function updateImpact() {
+  const type    = document.getElementById('movementType').value;
+  const qty     = parseFloat(document.getElementById('quantityInput').value) || 0;
+  const box     = document.getElementById('impactBox');
+  const newVal  = document.getElementById('newStockVal');
+  const hint    = document.getElementById('qtyHint');
+  const icon    = document.getElementById('impactIcon');
+
+  if (!type) { box.style.display = 'none'; return; }
+
+  let newStock, boxClass, hintText, iconClass;
+
+  if (ADD_TYPES.includes(type)) {
+    newStock  = currentStock + qty;
+    boxClass  = 'impact-add';
+    hintText  = 'Enter quantity to add to current stock';
+    iconClass = 'ti ti-arrow-up';
+  } else if (SUB_TYPES.includes(type)) {
+    newStock  = currentStock - qty;
+    boxClass  = 'impact-sub';
+    hintText  = 'Enter quantity to remove from current stock';
+    iconClass = 'ti ti-arrow-down';
+  } else {
+    newStock  = qty;
+    boxClass  = 'impact-set';
+    hintText  = 'Enter the new total stock value';
+    iconClass = 'ti ti-edit';
+  }
+
+  newStock = Math.max(0, newStock);
+
+  // Update hint
+  hint.innerHTML = '<i class="ti ' + iconClass + '" style="font-size:13px"></i> ' + hintText;
+
+  // Update impact box
+  box.className = 'impact-box ' + boxClass;
+  box.style.display = 'flex';
+  icon.className = 'ti ' + iconClass + ' ' + (ADD_TYPES.includes(type) ? '' : SUB_TYPES.includes(type) ? '' : '');
+  newVal.textContent = newStock;
+
+  // Warn if below minimum
+  if (newStock <= minStock) {
+    newVal.style.color = 'var(--amber)';
+    newVal.style.fontWeight = '800';
+  } else {
+    newVal.style.color = '';
+    newVal.style.fontWeight = '';
+  }
+  if (newStock === 0) {
+    newVal.style.color = 'var(--rose)';
+  }
+}
+</script>
+{% endblock %}

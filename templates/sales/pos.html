@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% block title %}Point of Sale — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background: var(--bg) !important; }
+  .main-content { background: var(--bg) !important; padding: 24px 28px 48px !important; }
+
+  .pos-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; }
+  .pos-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 3px; }
+  .pos-header p  { font-size:13px; color:var(--muted); margin:0; }
+
+  .pos-layout { display:grid; grid-template-columns:1fr 400px; gap:20px; align-items:start; }
+
+  /* Product panel */
+  .pos-panel { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+  .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .panel-title { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+
+  .search-wrap { position:relative; margin-bottom:16px; }
+  .search-wrap i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:16px; }
+  .search-input { width:100%; padding:9px 12px 9px 36px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); font-size:13px; color:var(--ink); font-family:'Syne',sans-serif; outline:none; transition:border-color 0.15s; }
+  .search-input:focus { border-color:var(--accent); background:var(--surface); }
+
+  .product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:12px; max-height:calc(100vh - 280px); overflow-y:auto; padding-right:4px; }
+
+  .prod-card { background:var(--surface2); border:0.5px solid var(--border); border-radius:12px; padding:14px 12px; cursor:pointer; transition:background 0.15s,border-color 0.15s,transform 0.12s; display:flex; flex-direction:column; gap:6px; user-select:none; }
+  .prod-card:hover { background:var(--surface); border-color:var(--accent); transform:translateY(-1px); }
+  .prod-card.out-of-stock { opacity:0.45; cursor:not-allowed; pointer-events:none; }
+
+  .prod-icon  { width:36px; height:36px; border-radius:9px; background:rgba(92,71,245,0.1); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:17px; margin-bottom:4px; }
+  .prod-name  { font-size:12px; font-weight:700; color:var(--ink); line-height:1.3; }
+  .prod-sku   { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; }
+  .prod-price { font-size:14px; font-weight:800; color:var(--accent); font-family:'DM Mono',monospace; }
+  .prod-stock { font-size:10px; font-weight:600; }
+  .stock-ok  { color:#009977; }
+  .stock-low { color:var(--amber); }
+  .stock-out { color:var(--rose); }
+
+  /* Cart panel */
+  .cart-panel { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); position:sticky; top:80px; max-height:calc(100vh - 100px); overflow-y:auto; }
+
+  .cart-empty { text-align:center; padding:28px 0; color:var(--muted); }
+  .cart-empty i { font-size:36px; margin-bottom:10px; display:block; opacity:0.4; }
+  .cart-empty p { font-size:13px; }
+
+  .cart-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:0.5px solid var(--border); }
+  .cart-item:last-child { border-bottom:none; }
+  .cart-item-dot   { width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0; }
+  .cart-item-name  { font-size:13px; font-weight:600; color:var(--ink); }
+  .cart-item-sub   { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; }
+  .cart-item-price { font-size:13px; font-weight:700; font-family:'DM Mono',monospace; color:var(--ink); white-space:nowrap; }
+  .cart-remove { color:var(--muted); cursor:pointer; font-size:16px; transition:color 0.15s; flex-shrink:0; }
+  .cart-remove:hover { color:var(--rose); }
+
+  .qty-ctrl { display:flex; align-items:center; gap:5px; }
+  .qty-btn { width:22px; height:22px; border-radius:6px; border:0.5px solid var(--border); background:var(--surface2); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; transition:background 0.15s; }
+  .qty-btn:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .qty-num { font-size:13px; font-weight:700; color:var(--ink); font-family:'DM Mono',monospace; min-width:22px; text-align:center; }
+
+  .cart-divider { border:none; border-top:0.5px solid var(--border); margin:14px 0; }
+
+  .cart-total-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; font-size:13px; }
+  .cart-total-label { color:var(--muted); }
+  .cart-total-val   { font-family:'DM Mono',monospace; font-weight:700; color:var(--ink); }
+  .cart-grand { font-size:17px !important; color:var(--accent) !important; }
+
+  /* Form */
+  .form-group { margin-bottom:12px; }
+  .form-label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; display:flex; align-items:center; gap:6px; }
+  .label-badge { font-size:9px; padding:2px 6px; border-radius:8px; font-weight:700; letter-spacing:0; text-transform:none; }
+  .label-optional  { background:rgba(110,109,128,0.1); color:var(--muted); }
+  .label-required  { background:rgba(232,65,125,0.1);  color:var(--rose); }
+
+  .form-select, .form-input { width:100%; padding:9px 12px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); font-size:13px; color:var(--ink); font-family:'Syne',sans-serif; outline:none; transition:border-color 0.15s; appearance:none; }
+  .form-select:focus, .form-input:focus { border-color:var(--accent); background:var(--surface); }
+
+  /* Customer mode toggle */
+  .customer-mode-tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .cmode-tab { flex:1; padding:7px 8px; border-radius:8px; border:0.5px solid var(--border); background:var(--surface2); color:var(--muted); font-size:11px; font-weight:600; cursor:pointer; text-align:center; transition:all 0.15s; font-family:'Syne',sans-serif; }
+  .cmode-tab.active { background:rgba(92,71,245,0.1); color:var(--accent); border-color:var(--accent); }
+
+  .installment-notice { font-size:11px; color:var(--amber); background:rgba(245,166,35,0.08); border:0.5px solid rgba(245,166,35,0.2); border-radius:8px; padding:8px 10px; margin-bottom:10px; display:none; }
+  .installment-notice.show { display:block; }
+
+  .payment-tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .pay-tab { flex:1; padding:8px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; text-align:center; transition:all 0.15s; font-family:'Syne',sans-serif; }
+  .pay-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .checkout-btn { width:100%; padding:12px; border-radius:12px; border:none; background:var(--accent); color:#fff; font-size:14px; font-weight:700; cursor:pointer; transition:background 0.15s; font-family:'Syne',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
+  .checkout-btn:hover { background:#4a38d4; }
+  .checkout-btn:disabled { background:var(--muted); cursor:not-allowed; }
+
+  .clear-btn { width:100%; padding:9px; border-radius:12px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:'Syne',sans-serif; margin-top:8px; }
+  .clear-btn:hover { border-color:var(--rose); color:var(--rose); }
+
+  /* Toast */
+  .pos-toast { position:fixed; bottom:24px; right:24px; z-index:9999; background:var(--ink); color:var(--surface); padding:12px 20px; border-radius:12px; font-size:13px; font-weight:600; display:none; align-items:center; gap:8px; box-shadow:0 4px 20px rgba(0,0,0,0.2); }
+  .pos-toast.show { display:flex; animation:slideUp 0.3s ease; }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0;}to{transform:translateY(0);opacity:1;} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pos-header">
+  <div>
+    <h2><i class="ti ti-shopping-cart me-2" style="color:var(--accent)"></i>Point of Sale</h2>
+    <p>Select products and process sales</p>
+  </div>
+  <a href="{% url 'sales:invoice_list' %}" style="font-size:13px;color:var(--accent);font-weight:600;display:flex;align-items:center;gap:6px;text-decoration:none;">
+    <i class="ti ti-file-invoice"></i> View Invoices
+  </a>
+</div>
+
+<div class="pos-layout">
+
+  <!-- ── Product Panel ── -->
+  <div class="pos-panel">
+    <div class="panel-head">
+      <span class="panel-title">Products</span>
+      <span style="font-size:12px;color:var(--muted)">{{ products.count }} available</span>
+    </div>
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input type="text" class="search-input" id="productSearch" placeholder="Search by name or SKU…">
+    </div>
+    <div class="product-grid" id="productGrid">
+      {% for product in products %}
+      <div class="prod-card {% if product.quantity == 0 %}out-of-stock{% endif %}"
+           data-id="{{ product.id }}"
+           data-name="{{ product.name }}"
+           data-sku="{{ product.sku }}"
+           data-price="{{ product.selling_price }}"
+           data-stock="{{ product.quantity }}"
+           onclick="addToCart(this)">
+        <div class="prod-icon"><i class="ti ti-box"></i></div>
+        <div class="prod-name">{{ product.name }}</div>
+        <div class="prod-sku">{{ product.sku }}</div>
+        <div class="prod-price">Rs. {{ product.selling_price }}</div>
+        <div class="prod-stock {% if product.quantity == 0 %}stock-out{% elif product.quantity <= 5 %}stock-low{% else %}stock-ok{% endif %}">
+          {% if product.quantity == 0 %}Out of stock
+          {% elif product.quantity <= 5 %}Low: {{ product.quantity }} left
+          {% else %}{{ product.quantity }} in stock{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">
+        <i class="ti ti-package-off" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.4"></i>
+        No products available
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Cart Panel ── -->
+  <div class="cart-panel">
+    <div class="panel-head">
+      <span class="panel-title">Cart</span>
+      <span id="cartCount" style="font-size:12px;color:var(--muted)">0 items</span>
+    </div>
+
+    <div id="cartItems">
+      {% if cart_items %}
+        {% for item in cart_items %}
+        <div class="cart-item" id="cart-row-{{ item.id }}" data-price="{{ item.price }}">
+          <div class="cart-item-dot"></div>
+          <div style="flex:1">
+            <div class="cart-item-name">{{ item.name }}</div>
+            <div class="cart-item-sub">{{ item.sku }} · Rs. {{ item.price }} each</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="updateQty('{{ item.id }}',-1)"><i class="ti ti-minus" style="font-size:10px"></i></button>
+            <span class="qty-num" id="qty-{{ item.id }}">{{ item.quantity }}</span>
+            <button class="qty-btn" onclick="updateQty('{{ item.id }}',1)"><i class="ti ti-plus" style="font-size:10px"></i></button>
+          </div>
+          <div class="cart-item-price" id="price-{{ item.id }}">Rs. {{ item.total }}</div>
+          <div class="cart-remove" onclick="removeFromCart('{{ item.id }}')"><i class="ti ti-x"></i></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="cart-empty" id="cartEmpty">
+          <i class="ti ti-shopping-cart-off"></i>
+          <p>Cart is empty<br><small>Click a product to add it</small></p>
+        </div>
+      {% endif %}
+    </div>
+
+    <hr class="cart-divider">
+
+    <form method="POST" action="{% url 'sales:create_invoice' %}" id="checkoutForm">
+      {% csrf_token %}
+
+      <!-- Payment Type -->
+      <div class="form-group">
+        <label class="form-label">Payment Type</label>
+        <div class="payment-tabs">
+          <div class="pay-tab active" onclick="setPayType(this,'cash')"><i class="ti ti-cash me-1"></i>Cash</div>
+          <div class="pay-tab" onclick="setPayType(this,'card')"><i class="ti ti-credit-card me-1"></i>Card</div>
+          <div class="pay-tab" onclick="setPayType(this,'installment')"><i class="ti ti-calendar-repeat me-1"></i>Installment</div>
+        </div>
+        <input type="hidden" name="payment_type" id="paymentTypeInput" value="cash">
+      </div>
+
+      <!-- Customer section -->
+      <div class="form-group" id="customerSection">
+        <label class="form-label">
+          Customer
+          <span class="label-badge label-optional" id="customerRequiredBadge">Optional</span>
+        </label>
+
+        <!-- Mode tabs: walk-in vs registered -->
+        <div class="customer-mode-tabs">
+          <div class="cmode-tab active" id="tabWalkin" onclick="setCustomerMode('walkin')">
+            <i class="ti ti-user me-1"></i>Walk-in
+          </div>
+          <div class="cmode-tab" id="tabRegistered" onclick="setCustomerMode('registered')">
+            <i class="ti ti-users me-1"></i>Registered
+          </div>
+        </div>
+
+        <!-- Installment notice -->
+        <div class="installment-notice" id="installmentNotice">
+          <i class="ti ti-alert-triangle me-1"></i>
+          Installment purchases require a <strong>registered customer</strong>.
+        </div>
+
+        <!-- Walk-in: just a name field -->
+        <div id="walkinFields">
+          <input type="text" name="walkin_name" id="walkinName" class="form-input"
+                 placeholder="Buyer name (optional for cash/card)">
+          <input type="hidden" name="customer" value="">
+        </div>
+
+        <!-- Registered: dropdown -->
+        <div id="registeredFields" style="display:none;">
+          <select name="customer" id="customerSelect" class="form-select">
+            <option value="">— Select registered customer —</option>
+            {% for customer in customers %}
+            <option value="{{ customer.id }}">{{ customer.name }}{% if customer.phone %} · {{ customer.phone }}{% endif %}</option>
+            {% endfor %}
+          </select>
+          <a href="{% url 'customers:customer_create' %}" target="_blank"
+             style="font-size:11px;color:var(--accent);display:inline-flex;align-items:center;gap:4px;margin-top:6px;text-decoration:none;">
+            <i class="ti ti-user-plus"></i> Add new customer
+          </a>
+        </div>
+      </div>
+
+      <!-- Discount -->
+      <div class="form-group">
+        <label class="form-label">Discount (Rs.)</label>
+        <input type="number" name="discount" class="form-input" value="0" min="0" step="0.01"
+               id="discountInput" oninput="updateTotal()">
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input type="text" name="notes" class="form-input" placeholder="Optional notes…">
+      </div>
+
+      <hr class="cart-divider">
+
+      <div class="cart-total-row">
+        <span class="cart-total-label">Subtotal</span>
+        <span class="cart-total-val" id="subtotalDisplay">Rs. {{ cart_total|floatformat:2 }}</span>
+      </div>
+      <div class="cart-total-row">
+        <span class="cart-total-label">Discount</span>
+        <span class="cart-total-val" id="discountDisplay">Rs. 0.00</span>
+      </div>
+      <div class="cart-total-row" style="margin-top:6px">
+        <span class="cart-total-label" style="font-weight:700;color:var(--ink)">Total</span>
+        <span class="cart-total-val cart-grand" id="grandDisplay">Rs. {{ cart_total|floatformat:2 }}</span>
+      </div>
+
+      <button type="submit" class="checkout-btn" id="checkoutBtn" {% if not cart_items %}disabled{% endif %}>
+        <i class="ti ti-check"></i> Complete Sale
+      </button>
+      <button type="button" class="clear-btn" onclick="clearCart()">
+        <i class="ti ti-trash me-1"></i> Clear Cart
+      </button>
+    </form>
+  </div>
+
+</div>
+
+<div class="pos-toast" id="posToast">
+  <i class="ti ti-check-circle" style="color:#00c49a"></i>
+  <span id="toastMsg">Added to cart</span>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+let cartSubtotal = {{ cart_total|default:0 }};
+let currentPayType = 'cash';
+let currentCustomerMode = 'walkin';
+
+/* ── Search ── */
+document.getElementById('productSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.prod-card').forEach(card => {
+    const match = card.dataset.name.toLowerCase().includes(q) ||
+                  card.dataset.sku.toLowerCase().includes(q);
+    card.style.display = match ? '' : 'none';
+  });
+});
+
+/* ── Toast ── */
+function showToast(msg, isError) {
+  const t = document.getElementById('posToast');
+  const icon = t.querySelector('i');
+  document.getElementById('toastMsg').textContent = msg;
+  icon.className = isError ? 'ti ti-alert-circle' : 'ti ti-check-circle';
+  icon.style.color = isError ? 'var(--rose)' : '#00c49a';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ── Payment type ── */
+function setPayType(el, type) {
+  document.querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('paymentTypeInput').value = type;
+  currentPayType = type;
+
+  const notice = document.getElementById('installmentNotice');
+  const badge  = document.getElementById('customerRequiredBadge');
+
+  if (type === 'installment') {
+    // Force registered customer for installment
+    setCustomerMode('registered');
+    document.getElementById('tabWalkin').style.display = 'none';
+    notice.classList.add('show');
+    badge.textContent = 'Required';
+    badge.className = 'label-badge label-required';
+  } else {
+    document.getElementById('tabWalkin').style.display = '';
+    notice.classList.remove('show');
+    badge.textContent = 'Optional';
+    badge.className = 'label-badge label-optional';
+  }
+}
+
+/* ── Customer mode ── */
+function setCustomerMode(mode) {
+  currentCustomerMode = mode;
+  document.getElementById('tabWalkin').classList.toggle('active', mode === 'walkin');
+  document.getElementById('tabRegistered').classList.toggle('active', mode === 'registered');
+  document.getElementById('walkinFields').style.display    = mode === 'walkin'      ? '' : 'none';
+  document.getElementById('registeredFields').style.display = mode === 'registered' ? '' : 'none';
+
+  // Only the registered select should be named 'customer'
+  // Walk-in hidden input always has empty value so view gets no customer_id
+  const sel = document.getElementById('customerSelect');
+  if (mode === 'registered') {
+    sel.name = 'customer';
+    document.querySelector('#walkinFields input[name="customer"]').removeAttribute('name');
+  } else {
+    sel.name = '_customer_ignore';
+    document.querySelector('#walkinFields input[type="hidden"]').name = 'customer';
+  }
+}
+
+/* ── Total ── */
+function updateTotal() {
+  const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+  document.getElementById('discountDisplay').textContent = 'Rs. ' + discount.toFixed(2);
+  document.getElementById('grandDisplay').textContent    = 'Rs. ' + Math.max(0, cartSubtotal - discount).toFixed(2);
+}
+
+/* ── Add to cart ── */
+function addToCart(card) {
+  const id    = card.dataset.id;
+  const name  = card.dataset.name;
+  const price = card.dataset.price;
+  const sku   = card.dataset.sku;
+
+  fetch('{% url "sales:add_to_cart" %}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+    body: 'product_id=' + id + '&quantity=1'
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      const qtyEl = document.getElementById('qty-' + id);
+      if (qtyEl) {
+        // Already in cart — bump qty
+        const newQty = parseInt(qtyEl.textContent) + 1;
+        qtyEl.textContent = newQty;
+        document.getElementById('price-' + id).textContent = 'Rs. ' + (newQty * parseFloat(price)).toFixed(2);
+      } else {
+        // New row
+        const empty = document.getElementById('cartEmpty');
+        if (empty) empty.remove();
+        addCartRow(id, name, price, sku);
+      }
+      cartSubtotal += parseFloat(price);
+      document.getElementById('subtotalDisplay').textContent = 'Rs. ' + cartSubtotal.toFixed(2);
+      updateTotal();
+      updateCartCount();
+      document.getElementById('checkoutBtn').disabled = false;
+      showToast(name + ' added to cart');
+    } else {
+      showToast(data.error || 'Could not add product', true);
+    }
+  })
+  .catch(() => showToast('Network error — try again', true));
+}
+
+function addCartRow(id, name, price, sku) {
+  const div = document.createElement('div');
+  div.className = 'cart-item';
+  div.id = 'cart-row-' + id;
+  div.dataset.price = price;
+  div.innerHTML =
+    '<div class="cart-item-dot"></div>' +
+    '<div style="flex:1">' +
+      '<div class="cart-item-name">' + name + '</div>' +
+      '<div class="cart-item-sub">' + sku + ' &middot; Rs. ' + parseFloat(price).toFixed(2) + ' each</div>' +
+    '</div>' +
+    '<div class="qty-ctrl">' +
+      '<button class="qty-btn" onclick="updateQty(\'' + id + '\',-1)"><i class="ti ti-minus" style="font-size:10px"></i></button>' +
+      '<span class="qty-num" id="qty-' + id + '">1</span>' +
+      '<button class="qty-btn" onclick="updateQty(\'' + id + '\',1)"><i class="ti ti-plus" style="font-size:10px"></i></button>' +
+    '</div>' +
+    '<div class="cart-item-price" id="price-' + id + '">Rs. ' + parseFloat(price).toFixed(2) + '</div>' +
+    '<div class="cart-remove" onclick="removeFromCart(\'' + id + '\')"><i class="ti ti-x"></i></div>';
+  document.getElementById('cartItems').appendChild(div);
+}
+
+/* ── Update qty ── */
+function updateQty(id, delta) {
+  const qtyEl  = document.getElementById('qty-' + id);
+  const newQty = parseInt(qtyEl.textContent) + delta;
+  if (newQty < 1) { removeFromCart(id); return; }
+
+  fetch('{% url "sales:update_cart" %}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+    body: 'product_id=' + id + '&quantity=' + newQty
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      const row   = document.getElementById('cart-row-' + id);
+      const price = parseFloat(row ? row.dataset.price : 0);
+      const old   = parseInt(qtyEl.textContent);
+      qtyEl.textContent = newQty;
+      document.getElementById('price-' + id).textContent = 'Rs. ' + (newQty * price).toFixed(2);
+      cartSubtotal += (newQty - old) * price;
+      if (cartSubtotal < 0) cartSubtotal = 0;
+      document.getElementById('subtotalDisplay').textContent = 'Rs. ' + cartSubtotal.toFixed(2);
+      updateTotal();
+    }
+  });
+}
+
+/* ── Remove ── */
+function removeFromCart(id) {
+  fetch('{% url "sales:remove_from_cart" %}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+    body: 'product_id=' + id
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      const row   = document.getElementById('cart-row-' + id);
+      const qty   = parseInt(document.getElementById('qty-' + id).textContent);
+      const price = parseFloat(row ? row.dataset.price : 0);
+      cartSubtotal = Math.max(0, cartSubtotal - qty * price);
+      row && row.remove();
+      document.getElementById('subtotalDisplay').textContent = 'Rs. ' + cartSubtotal.toFixed(2);
+      updateTotal();
+      updateCartCount();
+      if (document.querySelectorAll('.cart-item').length === 0) {
+        document.getElementById('checkoutBtn').disabled = true;
+        const empty = document.createElement('div');
+        empty.className = 'cart-empty'; empty.id = 'cartEmpty';
+        empty.innerHTML = '<i class="ti ti-shopping-cart-off"></i><p>Cart is empty<br><small>Click a product to add it</small></p>';
+        document.getElementById('cartItems').appendChild(empty);
+      }
+    }
+  });
+}
+
+/* ── Clear cart ── */
+function clearCart() {
+  fetch('{% url "sales:clear_cart" %}', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': CSRF },
+    body: ''
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      document.querySelectorAll('.cart-item').forEach(r => r.remove());
+      cartSubtotal = 0;
+      document.getElementById('subtotalDisplay').textContent = 'Rs. 0.00';
+      updateTotal();
+      updateCartCount();
+      document.getElementById('checkoutBtn').disabled = true;
+      const empty = document.createElement('div');
+      empty.className = 'cart-empty'; empty.id = 'cartEmpty';
+      empty.innerHTML = '<i class="ti ti-shopping-cart-off"></i><p>Cart is empty<br><small>Click a product to add it</small></p>';
+      document.getElementById('cartItems').appendChild(empty);
+    }
+  });
+}
+
+/* ── Cart count ── */
+function updateCartCount() {
+  const count = document.querySelectorAll('.cart-item').length;
+  document.getElementById('cartCount').textContent = count + ' item' + (count !== 1 ? 's' : '');
+}
+
+/* ── Checkout validation ── */
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+  if (currentPayType === 'installment') {
+    const sel = document.getElementById('customerSelect');
+    if (!sel.value) {
+      e.preventDefault();
+      showToast('Please select a registered customer for installment', true);
+      sel.focus();
+    }
+  }
+});
+
+/* Init */
+updateCartCount();
+</script>
+{% endblock %}

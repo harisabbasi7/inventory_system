@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Make Payment — Installment #{{ schedule.installment_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Make Payment</h2>
+        <p class="text-muted">
+            Installment #{{ schedule.installment_number }} &mdash;
+            {{ schedule.invoice.customer.name }}
+        </p>
+    </div>
+    <a href="{% url 'sales:installment_detail' schedule.plan.id %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to Plan
+    </a>
+</div>
+
+<!-- Schedule Info -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-primary bg-opacity-10 mx-auto">
+                <i class="fas fa-calendar fs-3 text-primary"></i>
+            </div>
+            <h5>{{ schedule.due_date|date:"Y-m-d" }}</h5>
+            <p class="text-muted">Due Date</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-info bg-opacity-10 mx-auto">
+                <i class="fas fa-dollar-sign fs-3 text-info"></i>
+            </div>
+            <h3>Rs.{{ schedule.amount_due|floatformat:2 }}</h3>
+            <p class="text-muted">Amount Due</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-success bg-opacity-10 mx-auto">
+                <i class="fas fa-check fs-3 text-success"></i>
+            </div>
+            <h3>Rs.{{ schedule.amount_paid|floatformat:2 }}</h3>
+            <p class="text-muted">Already Paid</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon bg-warning bg-opacity-10 mx-auto">
+                <i class="fas fa-hourglass-half fs-3 text-warning"></i>
+            </div>
+            <h3>Rs.{{ remaining|floatformat:2 }}</h3>
+            <p class="text-muted">Remaining Balance</p>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Form -->
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-credit-card me-2"></i>Payment Details
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Amount (Rs)</label>
+                        <input type="number" name="amount" class="form-control form-control-lg"
+                               step="0.01" min="0.01" max="{{ remaining }}"
+                               value="{{ remaining }}" required>
+                        <small class="text-muted">Max: Rs.{{ remaining|floatformat:2 }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Payment Method</label>
+                        <select name="payment_method" class="form-select">
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="online">Online</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Notes (optional)</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check me-2"></i>Record Payment
+                        </button>
+                        <a href="{% url 'sales:installment_detail' schedule.plan.id %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

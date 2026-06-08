@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'Edit' %}Edit{% else %}New{% endif %} Supplier — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+  .back-link { font-size:13px; color:var(--muted); text-decoration:none; display:inline-flex; align-items:center; gap:5px; margin-bottom:12px; transition:color 0.15s; }
+  .back-link:hover { color:var(--accent); }
+  .page-header { margin-bottom:24px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 4px; }
+  .page-header p  { font-size:13px; color:var(--muted); margin:0; }
+  .form-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:28px; box-shadow:var(--shadow); max-width:700px; }
+  .section-title { font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; padding-bottom:8px; border-bottom:0.5px solid var(--border); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .form-row.single { grid-template-columns:1fr; }
+  .form-group { display:flex; flex-direction:column; gap:5px; }
+  .form-label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+  .form-label .req { color:var(--rose); margin-left:2px; }
+  .form-input, .form-select, .form-textarea { padding:10px 13px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); color:var(--ink); font-size:13px; font-family:'Syne',sans-serif; outline:none; transition:border-color 0.15s; width:100%; appearance:none; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--accent); background:var(--surface); }
+  .form-textarea { resize:vertical; min-height:80px; }
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:0.5px solid var(--border); }
+  .toggle-row:last-child { border-bottom:none; }
+  .toggle-label { font-size:13px; font-weight:600; color:var(--ink); }
+  .toggle-sub   { font-size:11px; color:var(--muted); }
+  .toggle-switch { position:relative; width:42px; height:24px; flex-shrink:0; }
+  .toggle-switch input { opacity:0; width:0; height:0; }
+  .toggle-slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:var(--surface2); border:0.5px solid var(--border); border-radius:24px; transition:0.25s; }
+  .toggle-slider::before { content:''; position:absolute; height:16px; width:16px; left:3px; bottom:3px; background:var(--muted); border-radius:50%; transition:0.25s; }
+  .toggle-switch input:checked + .toggle-slider { background:var(--accent); border-color:var(--accent); }
+  .toggle-switch input:checked + .toggle-slider::before { transform:translateX(18px); background:#fff; }
+  .form-actions { display:flex; gap:10px; margin-top:28px; padding-top:20px; border-top:0.5px solid var(--border); }
+  .btn-submit { padding:11px 24px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:14px; font-weight:700; cursor:pointer; font-family:'Syne',sans-serif; transition:background 0.15s; display:inline-flex; align-items:center; gap:7px; }
+  .btn-submit:hover { background:#4a38d4; }
+  .btn-cancel { padding:11px 20px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.15s; text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+  .btn-cancel:hover { border-color:var(--rose); color:var(--rose); }
+  @media(max-width:576px) { .form-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'suppliers:supplier_list' %}" class="back-link"><i class="ti ti-arrow-left"></i> Back to Suppliers</a>
+
+<div class="page-header">
+  <h2>{% if action == 'Edit' %}<i class="ti ti-edit me-2" style="color:var(--accent)"></i>Edit Supplier{% else %}<i class="ti ti-building-store me-2" style="color:var(--accent)"></i>New Supplier{% endif %}</h2>
+  <p>{% if action == 'Edit' %}Update supplier information{% else %}Add a new supplier to the system{% endif %}</p>
+</div>
+
+<div class="form-card">
+  <form method="POST">
+    {% csrf_token %}
+
+    <div class="section-title">Basic Information</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Supplier Name <span class="req">*</span></label>
+        <input type="text" name="name" class="form-input" required placeholder="e.g. ABC Electronics Ltd." value="{{ supplier.name|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Person</label>
+        <input type="text" name="contact_person" class="form-input" placeholder="e.g. John Smith" value="{{ supplier.contact_person|default:'' }}">
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:8px;">Contact Details</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="text" name="phone" class="form-input" placeholder="+1 555 000 0000" value="{{ supplier.phone|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-input" placeholder="supplier@example.com" value="{{ supplier.email|default:'' }}">
+      </div>
+    </div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label class="form-label">Address</label>
+        <textarea name="address" class="form-textarea" placeholder="Street, City, Country…">{{ supplier.address|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:8px;">Business Details</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Payment Terms</label>
+        <input type="text" name="payment_terms" class="form-input" placeholder="e.g. Net 30" value="{{ supplier.payment_terms|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tax ID</label>
+        <input type="text" name="tax_id" class="form-input" placeholder="Tax registration number" value="{{ supplier.tax_id|default:'' }}">
+      </div>
+    </div>
+
+    {% if action == 'Edit' %}
+    <div class="section-title" style="margin-top:8px;">Status</div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Active Supplier</div>
+        <div class="toggle-sub">Inactive suppliers won't appear in purchase order creation</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" name="is_active" {% if supplier.is_active %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn-submit">
+        <i class="ti ti-check"></i> {% if action == 'Edit' %}Save Changes{% else %}Create Supplier{% endif %}
+      </button>
+      <a href="{% url 'suppliers:supplier_list' %}" class="btn-cancel"><i class="ti ti-x"></i> Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

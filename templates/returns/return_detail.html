@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% block title %}Return RET-{{ return_req.pk|stringformat:"04d" }} — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .back-link { font-size:13px; color:var(--muted); text-decoration:none; display:inline-flex; align-items:center; gap:5px; margin-bottom:12px; transition:color 0.15s; }
+  .back-link:hover { color:var(--accent); }
+
+  .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 3px; }
+  .header-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+  .btn-success { display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:10px; border:none; background:#00c49a; color:#fff; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; transition:background 0.15s; font-family:'Syne',sans-serif; }
+  .btn-success:hover { background:#009977; color:#fff; }
+  .btn-danger  { display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:10px; border:0.5px solid var(--rose); background:transparent; color:var(--rose); font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; transition:all 0.15s; font-family:'Syne',sans-serif; }
+  .btn-danger:hover  { background:var(--rose); color:#fff; }
+  .btn-outline { display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--ink2); font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; transition:all 0.15s; font-family:'Syne',sans-serif; }
+  .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; }
+  .badge-pending  { background:rgba(245,166,35,0.14);  color:#b07400; }
+  .badge-approved { background:rgba(0,196,154,0.12);   color:#009977; }
+  .badge-rejected { background:rgba(232,65,125,0.12);  color:var(--rose); }
+  .badge-cash     { background:rgba(0,196,154,0.1);    color:#009977; }
+  .badge-credit   { background:rgba(92,71,245,0.1);    color:var(--accent); }
+
+  .detail-grid { display:grid; grid-template-columns:1fr 300px; gap:20px; }
+
+  .info-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:22px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .section-title { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; padding-bottom:8px; border-bottom:0.5px solid var(--border); }
+
+  .items-table { width:100%; border-collapse:collapse; }
+  .items-table th { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); padding:9px 14px; text-align:left; border-bottom:0.5px solid var(--border); background:var(--surface2); }
+  .items-table th:not(:first-child) { text-align:right; }
+  .items-table td { font-size:13px; padding:11px 14px; border-bottom:0.5px solid var(--border); color:var(--ink2); vertical-align:middle; }
+  .items-table td:not(:first-child) { text-align:right; font-family:'DM Mono',monospace; font-size:12px; }
+  .items-table tr:last-child td { border-bottom:none; }
+  .prod-name { font-weight:600; color:var(--ink); }
+  .prod-sku  { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; }
+
+  .meta-row { display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:0.5px solid var(--border); }
+  .meta-row:last-child { border-bottom:none; }
+  .meta-icon  { width:28px; height:28px; border-radius:7px; background:var(--surface2); color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; margin-top:1px; }
+  .meta-label { font-size:10px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .meta-val   { font-size:13px; color:var(--ink); font-weight:500; }
+  .mono { font-family:'DM Mono',monospace; font-size:12px; }
+
+  .alert-banner { display:flex; align-items:center; gap:12px; padding:13px 16px; border-radius:12px; margin-bottom:20px; font-size:13px; }
+  .alert-success { background:rgba(0,196,154,0.08); border:0.5px solid rgba(0,196,154,0.2); color:#007a60; }
+  .alert-warning { background:rgba(245,166,35,0.08); border:0.5px solid rgba(245,166,35,0.2); color:#b07400; }
+  .alert-danger  { background:rgba(232,65,125,0.08); border:0.5px solid rgba(232,65,125,0.2); color:var(--rose); }
+
+  @media(max-width:768px) { .detail-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'returns:return_list' %}" class="back-link"><i class="ti ti-arrow-left"></i> Back to Returns</a>
+
+<div class="page-header">
+  <div>
+    <h2>
+      RET-{{ return_req.pk|stringformat:"04d" }}
+      <span class="badge badge-{{ return_req.status }}" style="font-size:13px;margin-left:8px;vertical-align:middle;">{{ return_req.get_status_display }}</span>
+    </h2>
+    <p>Invoice #{{ return_req.invoice.invoice_number }} · {{ return_req.return_date|date:"M d, Y" }}</p>
+  </div>
+  <div class="header-actions">
+    {% if return_req.status == 'pending' %}
+    <form method="POST" action="{% url 'returns:return_approve' return_req.pk %}" style="display:inline">
+      {% csrf_token %}
+      <button type="submit" class="btn-success"><i class="ti ti-check"></i> Approve</button>
+    </form>
+    <a href="{% url 'returns:return_reject' return_req.pk %}" class="btn-danger"><i class="ti ti-x"></i> Reject</a>
+    {% endif %}
+    <button onclick="window.print()" class="btn-outline"><i class="ti ti-printer"></i> Print</button>
+  </div>
+</div>
+
+{% if return_req.status == 'approved' %}
+<div class="alert-banner alert-success">
+  <i class="ti ti-circle-check" style="font-size:20px;flex-shrink:0"></i>
+  <div><strong>Return approved</strong> by {{ return_req.reviewed_by }} on {{ return_req.reviewed_at|date:"M d, Y H:i" }}. Restocked items have been added back to inventory.</div>
+</div>
+{% elif return_req.status == 'rejected' %}
+<div class="alert-banner alert-danger">
+  <i class="ti ti-ban" style="font-size:20px;flex-shrink:0"></i>
+  <div><strong>Return rejected</strong> by {{ return_req.reviewed_by }} on {{ return_req.reviewed_at|date:"M d, Y H:i" }}.</div>
+</div>
+{% else %}
+<div class="alert-banner alert-warning">
+  <i class="ti ti-clock" style="font-size:20px;flex-shrink:0"></i>
+  <strong>Awaiting review.</strong> This return is pending approval.
+</div>
+{% endif %}
+
+<div class="detail-grid">
+  <div>
+    <!-- Items -->
+    <div class="info-card">
+      <div class="section-title"><i class="ti ti-packages me-1"></i>Returned Items</div>
+      <div style="overflow-x:auto;">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Qty Returned</th>
+              <th>Unit Price</th>
+              <th>Refund</th>
+              <th>Restock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>
+                <div class="prod-name">{{ item.sale_item.product.name }}</div>
+                <div class="prod-sku">{{ item.sale_item.product.sku }}</div>
+              </td>
+              <td>{{ item.quantity }}</td>
+              <td>Rs. {{ item.sale_item.unit_price|floatformat:2 }}</td>
+              <td style="font-weight:700;color:var(--accent)">Rs. {{ item.refund_amount|floatformat:2 }}</td>
+              <td>
+                {% if item.restock %}
+                  <span style="font-size:11px;font-weight:700;color:#009977"><i class="ti ti-check me-1"></i>Yes</span>
+                {% else %}
+                  <span style="font-size:11px;color:var(--muted)">No</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No items</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px;padding-top:14px;border-top:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;font-weight:700;color:var(--ink)">Total Refund Amount</span>
+        <span style="font-size:18px;font-weight:800;font-family:'DM Mono',monospace;color:var(--accent)">Rs. {{ return_req.refund_amount|floatformat:2 }}</span>
+      </div>
+    </div>
+
+    <!-- Reason & Condition -->
+    <div class="info-card">
+      <div class="section-title"><i class="ti ti-notes me-1"></i>Return Details</div>
+      <div style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;">Reason</div>
+        <div style="font-size:13px;color:var(--ink2);line-height:1.5;">{{ return_req.reason }}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;">Condition of Goods</div>
+        <div style="font-size:13px;color:var(--ink2);">{{ return_req.condition }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meta -->
+  <div>
+    <div class="info-card">
+      <div class="section-title">Return Info</div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-hash"></i></div>
+        <div><div class="meta-label">Return ID</div><div class="meta-val mono" style="color:var(--accent);font-weight:700">RET-{{ return_req.pk|stringformat:"04d" }}</div></div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-file-invoice"></i></div>
+        <div>
+          <div class="meta-label">Invoice</div>
+          <div class="meta-val">
+            <a href="{% url 'sales:invoice_detail' return_req.invoice.pk %}" style="color:var(--accent);text-decoration:none">{{ return_req.invoice.invoice_number }}</a>
+          </div>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-user"></i></div>
+        <div><div class="meta-label">Customer</div><div class="meta-val">{{ return_req.invoice.customer.name|default:"Walk-in" }}</div></div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-calendar"></i></div>
+        <div><div class="meta-label">Return Date</div><div class="meta-val">{{ return_req.return_date|date:"M d, Y" }}</div></div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-cash"></i></div>
+        <div>
+          <div class="meta-label">Refund Type</div>
+          <div class="meta-val"><span class="badge badge-{{ return_req.refund_type }}">{{ return_req.get_refund_type_display }}</span></div>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-activity"></i></div>
+        <div>
+          <div class="meta-label">Status</div>
+          <div class="meta-val"><span class="badge badge-{{ return_req.status }}">{{ return_req.get_status_display }}</span></div>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-user-check"></i></div>
+        <div><div class="meta-label">Requested By</div><div class="meta-val">{{ return_req.requested_by|default:"—" }}</div></div>
+      </div>
+      {% if return_req.reviewed_by %}
+      <div class="meta-row">
+        <div class="meta-icon"><i class="ti ti-user-star"></i></div>
+        <div><div class="meta-label">Reviewed By</div><div class="meta-val">{{ return_req.reviewed_by }}</div></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

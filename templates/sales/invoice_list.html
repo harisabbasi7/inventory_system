@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% block title %}Invoices — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 3px; }
+  .page-header p  { font-size:13px; color:var(--muted); margin:0; }
+
+  .btn-accent {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:9px 18px; border-radius:10px; border:none;
+    background:var(--accent); color:#fff; font-size:13px; font-weight:700;
+    cursor:pointer; text-decoration:none; transition:background 0.15s;
+    font-family:'Syne',sans-serif;
+  }
+  .btn-accent:hover { background:#4a38d4; color:#fff; }
+
+  /* Filter bar */
+  .filter-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:16px 20px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .filter-row  { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+  .filter-group { display:flex; flex-direction:column; gap:5px; min-width:140px; }
+  .filter-label { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); }
+  .filter-select, .filter-input {
+    padding:7px 10px; border-radius:8px; border:0.5px solid var(--border);
+    background:var(--surface2); color:var(--ink); font-size:12px;
+    font-family:'Syne',sans-serif; outline:none; transition:border-color 0.15s;
+  }
+  .filter-select:focus, .filter-input:focus { border-color:var(--accent); }
+  .filter-btn {
+    padding:7px 16px; border-radius:8px; border:none; background:var(--accent);
+    color:#fff; font-size:12px; font-weight:700; cursor:pointer;
+    font-family:'Syne',sans-serif; transition:background 0.15s; white-space:nowrap;
+  }
+  .filter-btn:hover { background:#4a38d4; }
+  .filter-clear {
+    padding:7px 14px; border-radius:8px; border:0.5px solid var(--border);
+    background:transparent; color:var(--muted); font-size:12px; font-weight:600;
+    cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.15s;
+    text-decoration:none; display:inline-flex; align-items:center; white-space:nowrap;
+  }
+  .filter-clear:hover { border-color:var(--rose); color:var(--rose); }
+
+  /* Table card */
+  .table-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .table-card-head { padding:16px 20px; border-bottom:0.5px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .table-card-title { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+
+  .inv-table { width:100%; border-collapse:collapse; }
+  .inv-table th { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); padding:10px 16px; text-align:left; border-bottom:0.5px solid var(--border); background:var(--surface2); white-space:nowrap; }
+  .inv-table td { font-size:13px; padding:12px 16px; border-bottom:0.5px solid var(--border); color:var(--ink2); vertical-align:middle; }
+  .inv-table tr:last-child td { border-bottom:none; }
+  .inv-table tr:hover td { background:var(--surface2); }
+
+  .inv-num { font-family:'DM Mono',monospace; font-weight:700; color:var(--accent); font-size:12px; }
+  .cust-name { font-weight:600; color:var(--ink); }
+  .amount-val { font-family:'DM Mono',monospace; font-weight:700; color:var(--ink); }
+
+  /* Status badges */
+  .badge {
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap;
+  }
+  .badge-draft     { background:rgba(110,109,128,0.12); color:var(--muted); }
+  .badge-confirmed { background:rgba(92,71,245,0.12);   color:var(--accent); }
+  .badge-partial   { background:rgba(245,166,35,0.14);  color:#b07400; }
+  .badge-paid      { background:rgba(0,196,154,0.12);   color:#009977; }
+  .badge-cancelled { background:rgba(232,65,125,0.12);  color:var(--rose); }
+
+  .badge-cash        { background:rgba(0,196,154,0.1);  color:#009977; }
+  .badge-card        { background:rgba(92,71,245,0.1);  color:var(--accent); }
+  .badge-installment { background:rgba(245,166,35,0.12);color:#b07400; }
+
+  .action-link { font-size:12px; color:var(--accent); font-weight:600; text-decoration:none; margin-right:8px; transition:opacity 0.15s; }
+  .action-link:hover { opacity:0.7; }
+  .action-link.danger { color:var(--rose); }
+
+  /* Pagination */
+  .pagination-wrap { padding:16px 20px; border-top:0.5px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .page-info { font-size:12px; color:var(--muted); }
+  .page-links { display:flex; gap:6px; }
+  .page-link-btn {
+    padding:5px 11px; border-radius:8px; border:0.5px solid var(--border);
+    background:var(--surface2); color:var(--muted); font-size:12px; font-weight:600;
+    text-decoration:none; transition:all 0.15s; cursor:pointer;
+  }
+  .page-link-btn:hover, .page-link-btn.current { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-state i { font-size:40px; display:block; margin-bottom:12px; opacity:0.35; }
+  .empty-state p { font-size:14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2><i class="ti ti-file-invoice me-2" style="color:var(--accent)"></i>Invoices</h2>
+    <p>Manage all sales invoices</p>
+  </div>
+  <a href="{% url 'sales:pos' %}" class="btn-accent">
+    <i class="ti ti-plus"></i> New Sale
+  </a>
+</div>
+
+<!-- Filters -->
+<div class="filter-card">
+  <form method="GET" class="filter-row">
+    <div class="filter-group">
+      <label class="filter-label">Status</label>
+      <select name="status" class="filter-select">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">Payment Type</label>
+      <select name="payment_type" class="filter-select">
+        <option value="">All types</option>
+        {% for val, label in payment_type_choices %}
+        <option value="{{ val }}" {% if request.GET.payment_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">Date From</label>
+      <input type="date" name="date_from" class="filter-input" value="{{ request.GET.date_from }}">
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">Date To</label>
+      <input type="date" name="date_to" class="filter-input" value="{{ request.GET.date_to }}">
+    </div>
+    <button type="submit" class="filter-btn"><i class="ti ti-filter me-1"></i>Filter</button>
+    <a href="{% url 'sales:invoice_list' %}" class="filter-clear"><i class="ti ti-x me-1"></i>Clear</a>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="table-card">
+  <div class="table-card-head">
+    <span class="table-card-title">All Invoices</span>
+    <span style="font-size:12px;color:var(--muted)">{{ invoices.paginator.count }} total</span>
+  </div>
+
+  {% if invoices %}
+  <div style="overflow-x:auto;">
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Amount</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for invoice in invoices %}
+        <tr>
+          <td><span class="inv-num">{{ invoice.invoice_number }}</span></td>
+          <td>
+            <div class="cust-name">{{ invoice.customer.name|default:"—" }}</div>
+            {% if invoice.customer.phone %}<div style="font-size:11px;color:var(--muted)">{{ invoice.customer.phone }}</div>{% endif %}
+          </td>
+          <td style="font-size:12px;font-family:'DM Mono',monospace;color:var(--muted)">{{ invoice.sale_date|date:"M d, Y" }}</td>
+          <td><span class="amount-val">Rs.{{ invoice.grand_total|floatformat:2 }}</span></td>
+          <td>
+            <span class="badge badge-{{ invoice.payment_type }}">
+              {% if invoice.payment_type == 'cash' %}<i class="ti ti-cash" style="font-size:10px"></i>
+              {% elif invoice.payment_type == 'card' %}<i class="ti ti-credit-card" style="font-size:10px"></i>
+              {% else %}<i class="ti ti-calendar-repeat" style="font-size:10px"></i>{% endif %}
+              {{ invoice.get_payment_type_display }}
+            </span>
+          </td>
+          <td>
+            <span class="badge badge-{{ invoice.status }}">
+              {% if invoice.status == 'paid' %}<i class="ti ti-check" style="font-size:10px"></i>
+              {% elif invoice.status == 'cancelled' %}<i class="ti ti-x" style="font-size:10px"></i>
+              {% elif invoice.status == 'confirmed' %}<i class="ti ti-circle-check" style="font-size:10px"></i>
+              {% else %}<i class="ti ti-clock" style="font-size:10px"></i>{% endif %}
+              {{ invoice.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <a href="{% url 'sales:invoice_detail' invoice.pk %}" class="action-link"><i class="ti ti-eye me-1"></i>View</a>
+            {% if invoice.status == 'draft' %}
+            <a href="{% url 'sales:confirm_invoice' invoice.pk %}" class="action-link"><i class="ti ti-check me-1"></i>Confirm</a>
+            {% endif %}
+            {% if invoice.payment_type == 'installment' and invoice.status != 'paid' %}
+            <a href="{% url 'sales:payment_history' invoice.pk %}" class="action-link"><i class="ti ti-history me-1"></i>Payments</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if invoices.has_other_pages %}
+  <div class="pagination-wrap">
+    <span class="page-info">
+      Page {{ invoices.number }} of {{ invoices.paginator.num_pages }}
+      · {{ invoices.paginator.count }} invoices
+    </span>
+    <div class="page-links">
+      {% if invoices.has_previous %}
+      <a href="?page={{ invoices.previous_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}" class="page-link-btn">
+        <i class="ti ti-chevron-left" style="font-size:12px"></i>
+      </a>
+      {% endif %}
+      {% for num in invoices.paginator.page_range %}
+        {% if invoices.number == num %}
+        <span class="page-link-btn current">{{ num }}</span>
+        {% elif num > invoices.number|add:'-3' and num < invoices.number|add:'3' %}
+        <a href="?page={{ num }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}" class="page-link-btn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if invoices.has_next %}
+      <a href="?page={{ invoices.next_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}" class="page-link-btn">
+        <i class="ti ti-chevron-right" style="font-size:12px"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <i class="ti ti-file-off"></i>
+    <p>No invoices found</p>
+    <a href="{% url 'sales:pos' %}" class="btn-accent" style="display:inline-flex;margin-top:14px;">
+      <i class="ti ti-plus me-1"></i> Create First Sale
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

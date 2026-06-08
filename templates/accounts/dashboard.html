@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — Inventory System{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { background: var(--bg) !important; }
+  .main-content { background: var(--bg) !important; padding: 28px 28px 48px !important; }
+
+  .dash-topbar { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:32px; }
+  .greeting-label { font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:3px; font-family:'Syne',sans-serif; }
+  .greeting-name  { font-family:'DM Serif Display',serif; font-size:28px; color:var(--ink); line-height:1.15; }
+  .greeting-sub   { font-size:13px; color:var(--muted); margin-top:4px; }
+  .dash-topbar-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .date-chip { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); background:var(--surface); border:0.5px solid var(--border); border-radius:20px; padding:8px 14px; white-space:nowrap; }
+  .d-icon-btn { width:38px; height:38px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--muted); font-size:18px; transition:background 0.15s,color 0.15s; }
+  .d-icon-btn:hover { background:var(--surface2); color:var(--ink); }
+  .d-notif-btn { position:relative; }
+  .d-notif-dot { position:absolute; top:7px; right:8px; width:7px; height:7px; border-radius:50%; background:var(--rose); border:1.5px solid var(--surface); }
+
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+  .kpi-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:20px 18px 16px; box-shadow:var(--shadow); position:relative; overflow:hidden; transition:background 0.25s,border-color 0.25s,transform 0.15s; }
+  .kpi-card:hover { transform:translateY(-2px); box-shadow:0 4px 24px rgba(92,71,245,0.13); }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:var(--radius) var(--radius) 0 0; background:var(--kpi-c); }
+  .kpi-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; margin-bottom:14px; background:var(--kpi-bg); color:var(--kpi-c); }
+  .kpi-val   { font-size:26px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); line-height:1; font-family:'DM Mono',monospace; }
+  .kpi-label { font-size:12px; color:var(--muted); margin-top:4px; font-weight:500; }
+  .kpi-delta { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:700; margin-top:10px; padding:3px 9px; border-radius:20px; }
+  .d-up   { background:rgba(0,196,154,0.12);  color:#009977; }
+  .d-down { background:rgba(232,65,125,0.12); color:#c42a6a; }
+  .d-neu  { background:rgba(110,109,128,0.1); color:var(--muted); }
+
+  .mid-grid    { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:24px; }
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr;     gap:14px; margin-bottom:24px; }
+
+  .chart-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); transition:background 0.25s,border-color 0.25s; }
+  .chart-card.wide { grid-column:span 2; }
+
+  .card-head  { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; }
+  .card-title { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); font-family:'Syne',sans-serif; }
+  .card-link  { font-size:12px; color:var(--accent); font-weight:600; cursor:pointer; transition:opacity 0.15s; text-decoration:none; }
+  .card-link:hover { opacity:0.7; }
+
+  .legend-row  { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); }
+  .legend-sq   { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+
+  .list-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:0.5px solid var(--border); }
+  .list-item:last-child { border-bottom:none; }
+  .item-dot  { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .item-name { font-size:13px; font-weight:600; color:var(--ink); }
+  .item-sub  { font-size:11px; color:var(--muted); margin-top:1px; }
+  .item-badge { font-size:11.5px; font-weight:700; font-family:'DM Mono',monospace; padding:3px 9px; border-radius:8px; white-space:nowrap; }
+  .b-green { background:rgba(0,196,154,0.12);  color:#009977; }
+  .b-amber { background:rgba(245,166,35,0.14); color:#b07400; }
+  .b-red   { background:rgba(232,65,125,0.13); color:#c42a6a; }
+
+  .activity-row { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:0.5px solid var(--border); }
+  .activity-row:last-child { border-bottom:none; }
+  .av { width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+  .activity-text { flex:1; font-size:13px; color:var(--ink2); line-height:1.45; }
+  .activity-time { font-size:11px; color:var(--muted); font-family:'DM Mono',monospace; white-space:nowrap; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);} }
+  .kpi-card   { animation:fadeUp 0.4s ease both; }
+  .chart-card { animation:fadeUp 0.4s ease both; }
+  .kpi-card:nth-child(1){animation-delay:0.04s;}
+  .kpi-card:nth-child(2){animation-delay:0.08s;}
+  .kpi-card:nth-child(3){animation-delay:0.12s;}
+  .kpi-card:nth-child(4){animation-delay:0.16s;}
+
+  @media(max-width:992px){ .kpi-grid{grid-template-columns:repeat(2,1fr);} .mid-grid{grid-template-columns:1fr;} .chart-card.wide{grid-column:span 1;} }
+  @media(max-width:576px){ .bottom-grid{grid-template-columns:1fr;} }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- Topbar -->
+<div class="dash-topbar">
+  <div>
+    <div class="greeting-label">Good morning</div>
+    <div class="greeting-name">{{ user.get_full_name|default:user.username }}</div>
+    <div class="greeting-sub">Here's what's happening with your store today.</div>
+  </div>
+  <div class="dash-topbar-right">
+    <div class="date-chip" id="datechip"></div>
+    <div class="d-icon-btn d-notif-btn" title="Notifications" role="button" tabindex="0" aria-label="Notifications">
+      <i class="ti ti-bell"></i>
+      <div class="d-notif-dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card" style="--kpi-c:#5c47f5;--kpi-bg:rgba(92,71,245,0.1)">
+    <div class="kpi-icon"><i class="ti ti-trending-up"></i></div>
+    <div class="kpi-val">Rs45,231</div>
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-delta d-up"><i class="ti ti-arrow-up" style="font-size:10px"></i> +12.5% this month</div>
+  </div>
+  <div class="kpi-card" style="--kpi-c:#00c49a;--kpi-bg:rgba(0,196,154,0.1)">
+    <div class="kpi-icon"><i class="ti ti-shopping-cart"></i></div>
+    <div class="kpi-val">1,234</div>
+    <div class="kpi-label">Total Sales</div>
+    <div class="kpi-delta d-up"><i class="ti ti-arrow-up" style="font-size:10px"></i> +8.2% this month</div>
+  </div>
+  <div class="kpi-card" style="--kpi-c:#f5a623;--kpi-bg:rgba(245,166,35,0.1)">
+    <div class="kpi-icon"><i class="ti ti-box"></i></div>
+    <div class="kpi-val">342</div>
+    <div class="kpi-label">Products in Stock</div>
+    <div class="kpi-delta d-down"><i class="ti ti-alert-triangle" style="font-size:10px"></i> 5 items low stock</div>
+  </div>
+  <div class="kpi-card" style="--kpi-c:#e8417d;--kpi-bg:rgba(232,65,125,0.1)">
+    <div class="kpi-icon"><i class="ti ti-users"></i></div>
+    <div class="kpi-val">42</div>
+    <div class="kpi-label">Active Users</div>
+    <div class="kpi-delta d-neu"><i class="ti ti-circle" style="font-size:10px"></i> 8 online now</div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="mid-grid">
+  <div class="chart-card wide">
+    <div class="card-head">
+      <span class="card-title">Sales overview — 2024</span>
+      <a href="#" class="card-link">Export <i class="ti ti-download" style="font-size:12px;vertical-align:-1px"></i></a>
+    </div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-sq" style="background:#5c47f5"></span>Revenue</span>
+      <span class="legend-item"><span class="legend-sq" style="border:1px dashed #00c49a;background:transparent"></span>Units sold</span>
+    </div>
+    <div style="position:relative;width:100%;height:210px;">
+      <canvas id="salesChart"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="card-head"><span class="card-title">Categories</span></div>
+    <div style="position:relative;width:100%;height:175px;">
+      <canvas id="catChart"></canvas>
+    </div>
+    <div class="legend-row" style="margin-top:12px;margin-bottom:0;justify-content:center;">
+      <span class="legend-item"><span class="legend-sq" style="background:#5c47f5"></span>Electronics 35%</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#00c49a"></span>Clothing 25%</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#f5a623"></span>Books 15%</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#e8417d"></span>Home 15%</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#8b5cf6"></span>Sports 10%</span>
+    </div>
+  </div>
+</div>
+
+<!-- Lists Row -->
+<div class="bottom-grid">
+  <div class="chart-card">
+    <div class="card-head">
+      <span class="card-title">Recent sales</span>
+      <a href="{% url 'sales:invoice_list' %}" class="card-link">View all <i class="ti ti-arrow-right" style="font-size:12px;vertical-align:-1px"></i></a>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#5c47f5"></div>
+      <div style="flex:1"><div class="item-name">Wireless Headphones</div><div class="item-sub">John Doe · 5 mins ago</div></div>
+      <span class="item-badge b-green">Rs89.99</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#00c49a"></div>
+      <div style="flex:1"><div class="item-name">Smart Watch</div><div class="item-sub">Jane Smith · 15 mins ago</div></div>
+      <span class="item-badge b-green">Rs199.99</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#f5a623"></div>
+      <div style="flex:1"><div class="item-name">Laptop Bag</div><div class="item-sub">Mike Johnson · 32 mins ago</div></div>
+      <span class="item-badge b-green">Rs49.99</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#e8417d"></div>
+      <div style="flex:1"><div class="item-name">USB Hub Pro</div><div class="item-sub">Sarah Lee · 1 hr ago</div></div>
+      <span class="item-badge b-green">Rs34.99</span>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="card-head">
+      <span class="card-title">Low stock alerts</span>
+      <a href="{% url 'inventory:low_stock' %}" class="card-link">Manage <i class="ti ti-arrow-right" style="font-size:12px;vertical-align:-1px"></i></a>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#f5a623"></div>
+      <div style="flex:1"><div class="item-name">Smartphone Cases</div><div class="item-sub">SKU: PH-001 · 5 units left</div></div>
+      <span class="item-badge b-amber">Reorder</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#e8417d"></div>
+      <div style="flex:1"><div class="item-name">USB-C Cables</div><div class="item-sub">SKU: CA-003 · 3 units left</div></div>
+      <span class="item-badge b-red">Critical</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#f5a623"></div>
+      <div style="flex:1"><div class="item-name">Wireless Mice</div><div class="item-sub">SKU: MO-002 · 8 units left</div></div>
+      <span class="item-badge b-amber">Reorder</span>
+    </div>
+    <div class="list-item">
+      <div class="item-dot" style="background:#e8417d"></div>
+      <div style="flex:1"><div class="item-name">HDMI Adapters</div><div class="item-sub">SKU: AV-007 · 2 units left</div></div>
+      <span class="item-badge b-red">Critical</span>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Log -->
+<div class="chart-card">
+  <div class="card-head">
+    <span class="card-title">Activity log</span>
+    <a href="#" class="card-link">Full log <i class="ti ti-external-link" style="font-size:12px;vertical-align:-1px"></i></a>
+  </div>
+  <div class="activity-row">
+    <div class="av" style="background:rgba(92,71,245,0.12);color:#5c47f5">JD</div>
+    <div class="activity-text"><strong style="font-weight:600">John Doe</strong> added new product <em>"Gaming Mouse"</em></div>
+    <div class="activity-time">5m ago</div>
+  </div>
+  <div class="activity-row">
+    <div class="av" style="background:rgba(0,196,154,0.12);color:#009977">JS</div>
+    <div class="activity-text"><strong style="font-weight:600">Jane Smith</strong> processed sale <em>#INV-2024-001</em></div>
+    <div class="activity-time">15m ago</div>
+  </div>
+  <div class="activity-row">
+    <div class="av" style="background:rgba(232,65,125,0.1);color:#c42a6a">AU</div>
+    <div class="activity-text"><strong style="font-weight:600">Admin User</strong> updated user permissions</div>
+    <div class="activity-time">1h ago</div>
+  </div>
+  <div class="activity-row">
+    <div class="av" style="background:rgba(245,166,35,0.12);color:#b07400">MJ</div>
+    <div class="activity-text"><strong style="font-weight:600">Mike Johnson</strong> exported the inventory report as CSV</div>
+    <div class="activity-time">2h ago</div>
+  </div>
+  <div class="activity-row">
+    <div class="av" style="background:rgba(139,92,246,0.12);color:#7c3aed">SL</div>
+    <div class="activity-text"><strong style="font-weight:600">Sarah Lee</strong> restocked <em>Laptop Bags</em> — added 50 units</div>
+    <div class="activity-time">3h ago</div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  document.getElementById('datechip').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+
+  const root = document.documentElement;
+  let salesInst = null, catInst = null;
+
+  function getC() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    return {
+      dark,
+      grid: dark ? 'rgba(255,255,255,0.05)' : 'rgba(15,14,23,0.05)',
+      tick: dark ? 'rgba(255,255,255,0.35)' : '#888',
+      tip:  { bg: dark?'#1f1e35':'#fff', border: dark?'rgba(145,135,255,0.18)':'rgba(92,71,245,0.14)', text: dark?'#eeeaf8':'#0f0e17' }
+    };
+  }
+
+  function rebuildCharts() {
+    if (salesInst) { salesInst.destroy(); salesInst = null; }
+    if (catInst)   { catInst.destroy();   catInst   = null; }
+
+    const c  = getC();
+    const td = { backgroundColor:c.tip.bg, borderColor:c.tip.border, borderWidth:1, titleColor:c.tip.text, bodyColor:c.tip.text, padding:10, cornerRadius:8 };
+
+    salesInst = new Chart(document.getElementById('salesChart'), {
+      type: 'line',
+      data: {
+        labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+        datasets: [
+          { label:'Revenue (Rs)', data:[12000,15000,18000,22000,28000,35000,42000,48000,52000,58000,65000,72000],
+            borderColor:'#5c47f5', backgroundColor:c.dark?'rgba(92,71,245,0.07)':'rgba(92,71,245,0.06)',
+            borderWidth:2, fill:true, tension:0.45, pointRadius:3, pointBackgroundColor:'#5c47f5', pointBorderWidth:0, yAxisID:'y' },
+          { label:'Units sold', data:[200,260,310,390,480,590,700,810,870,960,1090,1234],
+            borderColor:'#00c49a', backgroundColor:'transparent',
+            borderWidth:2, borderDash:[5,4], fill:false, tension:0.45, pointRadius:3, pointBackgroundColor:'#00c49a', pointBorderWidth:0, yAxisID:'y2' }
+        ]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        plugins:{ legend:{display:false}, tooltip:td },
+        scales:{
+          x:{ grid:{color:c.grid}, ticks:{color:c.tick,font:{size:11,family:'Syne'},autoSkip:false,maxRotation:0} },
+          y:{ position:'left', grid:{color:c.grid}, ticks:{color:c.tick,font:{size:11,family:'DM Mono'},callback:v=>'Rs'+Math.round(v/1000)+'k'} },
+          y2:{ position:'right', grid:{drawOnChartArea:false}, ticks:{color:'#00c49a',font:{size:11,family:'DM Mono'}} }
+        }
+      }
+    });
+
+    catInst = new Chart(document.getElementById('catChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Electronics','Clothing','Books','Home & Garden','Sports'],
+        datasets:[{ data:[35,25,15,15,10], backgroundColor:['#5c47f5','#00c49a','#f5a623','#e8417d','#8b5cf6'], borderWidth:0, hoverOffset:6 }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, cutout:'70%',
+        plugins:{ legend:{display:false}, tooltip:{...td, callbacks:{label:ctx=>' '+ctx.label+': '+ctx.parsed+'%'}} }
+      }
+    });
+  }
+
+  rebuildCharts();
+
+  /* Auto-rebuild when base.html theme toggle changes data-theme */
+  new MutationObserver(() => rebuildCharts()).observe(root, { attributes:true, attributeFilter:['data-theme'] });
+
+});
+</script>
+{% endblock %}

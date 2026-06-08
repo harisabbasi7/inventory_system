@@ -1,0 +1,280 @@
+<!-- templates/inventory/product_detail.html -->
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - Inventory System{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'inventory:dashboard' %}">Inventory</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'inventory:product_list' %}">Products</a></li>
+                    <li class="breadcrumb-item active">{{ product.name }}</li>
+                </ol>
+            </nav>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'inventory:adjust_stock' product.pk %}" class="btn btn-outline-info">
+                <i class="fas fa-exchange-alt me-2"></i>Adjust Stock
+            </a>
+            <a href="{% url 'inventory:product_edit' product.pk %}" class="btn btn-outline-primary">
+                <i class="fas fa-edit me-2"></i>Edit
+            </a>
+            <button type="button" class="btn btn-outline-danger" onclick="confirmDelete()">
+                <i class="fas fa-trash me-2"></i>Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Product Images -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-body text-center">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}" style="max-height: 300px;">
+                {% else %}
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 300px;">
+                        <i class="fas fa-box fa-5x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-success w-100 mb-2" onclick="generateBarcode()">
+                    <i class="fas fa-barcode me-2"></i>Print Barcode
+                </button>
+                <button class="btn btn-info w-100" onclick="generateQRCode()">
+                    <i class="fas fa-qrcode me-2"></i>Generate QR Code
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Information -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0 fw-bold">{{ product.name }}</h4>
+                    <span class="badge {% if product.is_out_of_stock %}bg-danger{% elif product.is_low_stock %}bg-warning{% else %}bg-success{% endif %} fs-6">
+                        {% if product.is_out_of_stock %}
+                            <i class="fas fa-times-circle me-1"></i>Out of Stock
+                        {% elif product.is_low_stock %}
+                            <i class="fas fa-exclamation-triangle me-1"></i>Low Stock
+                        {% else %}
+                            <i class="fas fa-check-circle me-1"></i>In Stock
+                        {% endif %}
+                    </span>
+                </div>
+                <p class="text-muted mb-0">SKU: <code>{{ product.sku }}</code> | Barcode: {{ product.barcode|default:"Not assigned" }}</p>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted" width="40%">Category:</td>
+                                <td class="fw-semibold">{{ product.category.name }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Brand:</td>
+                                <td class="fw-semibold">{{ product.brand|default:"-" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Location:</td>
+                                <td class="fw-semibold">{{ product.location|default:"Not specified" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Unit:</td>
+                                <td class="fw-semibold">{{ product.get_unit_display }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted" width="40%">Purchase Price:</td>
+                                <td class="fw-semibold text-primary">Rs.{{ product.purchase_price|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Selling Price:</td>
+                                <td class="fw-bold text-success">Rs.{{ product.selling_price|floatformat:2 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Profit Margin:</td>
+                                <td class="fw-semibold">{{ product.profit_margin|floatformat:1 }}%</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Tax Rate:</td>
+                                <td class="fw-semibold">{{ product.tax_rate }}%</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <!-- Stock Information -->
+                <h6 class="fw-bold mb-3">Stock Information</h6>
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <div class="border rounded p-3 text-center">
+                            <h2 class="mb-0 
+                                {% if product.is_out_of_stock %}text-danger
+                                {% elif product.is_low_stock %}text-warning
+                                {% else %}text-success{% endif %}">
+                                {{ product.quantity }}
+                            </h2>
+                            <small class="text-muted">Current Stock ({{ product.unit }})</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="border rounded p-3 text-center">
+                            <h2 class="mb-0 text-info">{{ product.minimum_stock }}</h2>
+                            <small class="text-muted">Minimum Stock Level</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="border rounded p-3 text-center">
+                            <h2 class="mb-0 text-primary">Rs.{{ product.stock_value|floatformat:2 }}</h2>
+                            <small class="text-muted">Total Stock Value</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="progress mb-3" style="height: 10px;">
+                    <div class="progress-bar 
+                        {% if product.is_low_stock %}bg-warning
+                        {% elif product.quantity > product.minimum_stock %}bg-success
+                        {% else %}bg-danger{% endif %}" 
+                        style="width: {% widthratio product.quantity product.maximum_stock 100 %}%">
+                    </div>
+                </div>
+                
+                <!-- Description -->
+                {% if product.description %}
+                <hr>
+                <h6 class="fw-bold mb-2">Description</h6>
+                <p class="text-muted">{{ product.description|linebreaks }}</p>
+                {% endif %}
+                
+                <!-- Specifications -->
+                {% if product.specifications %}
+                <hr>
+                <h6 class="fw-bold mb-2">Specifications</h6>
+                <table class="table table-sm">
+                    {% for key, value in product.specifications.items %}
+                    <tr>
+                        <td class="text-muted" width="30%">{{ key|title }}:</td>
+                        <td class="fw-semibold">{{ value }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Stock Movement History -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 fw-bold">
+                    <i class="fas fa-history me-2"></i>Stock Movement History
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Previous</th>
+                                <th>New</th>
+                                <th>Reference</th>
+                                <th>By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movement in stock_movements %}
+                            <tr>
+                                <td>{{ movement.created_at|date:"Y-m-d H:i" }}</td>
+                                <td>
+                                    <span class="badge {% if movement.movement_type == 'purchase' %}bg-success
+                                                      {% elif movement.movement_type == 'sale' %}bg-primary
+                                                      {% elif movement.movement_type == 'return' %}bg-info
+                                                      {% else %}bg-secondary{% endif %}">
+                                        {{ movement.get_movement_type_display }}
+                                    </span>
+                                </td>
+                                <td class="fw-bold">{{ movement.quantity }}</td>
+                                <td>{{ movement.previous_quantity }}</td>
+                                <td>{{ movement.new_quantity }}</td>
+                                <td><small>{{ movement.reference_id|default:"-" }}</small></td>
+                                <td><small>{{ movement.created_by.get_full_name|default:movement.created_by.username }}</small></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4">
+                                    <i class="fas fa-chart-line fa-2x text-muted mb-2 d-block"></i>
+                                    <p class="text-muted mb-0">No stock movements recorded</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong>{{ product.name }}</strong>?</p>
+                <p class="text-danger"><small>This action cannot be undone. All stock history will be lost.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'inventory:product_delete' product.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    function confirmDelete() {
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+    
+    function generateBarcode() {
+        alert('Barcode generation feature coming soon!');
+    }
+    
+    function generateQRCode() {
+        alert('QR code generation feature coming soon!');
+    }
+</script>
+{% endblock %}
+{% endblock %}

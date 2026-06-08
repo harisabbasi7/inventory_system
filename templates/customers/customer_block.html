@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Block Customer — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .back-link { font-size:13px; color:var(--muted); text-decoration:none; display:inline-flex; align-items:center; gap:5px; margin-bottom:12px; transition:color 0.15s; }
+  .back-link:hover { color:var(--accent); }
+
+  .confirm-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:32px; box-shadow:var(--shadow); max-width:520px; }
+  .confirm-icon { width:56px; height:56px; border-radius:16px; background:rgba(232,65,125,0.1); color:var(--rose); display:flex; align-items:center; justify-content:center; font-size:26px; margin-bottom:18px; }
+  .confirm-title { font-family:'DM Serif Display',serif; font-size:22px; color:var(--ink); margin-bottom:6px; }
+  .confirm-sub   { font-size:13px; color:var(--muted); margin-bottom:22px; line-height:1.5; }
+
+  .form-group { margin-bottom:18px; }
+  .form-label { font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:6px; }
+  .form-textarea { width:100%; padding:10px 13px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); color:var(--ink); font-size:13px; font-family:'Syne',sans-serif; outline:none; resize:vertical; min-height:90px; transition:border-color 0.15s; }
+  .form-textarea:focus { border-color:var(--rose); background:var(--surface); }
+
+  .confirm-actions { display:flex; gap:10px; }
+  .btn-danger  { padding:11px 22px; border-radius:10px; border:none; background:var(--rose); color:#fff; font-size:13px; font-weight:700; cursor:pointer; font-family:'Syne',sans-serif; transition:background 0.15s; display:inline-flex; align-items:center; gap:7px; }
+  .btn-danger:hover { background:#c42a6a; }
+  .btn-cancel  { padding:11px 20px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:13px; font-weight:600; cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.15s; text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+  .btn-cancel:hover { border-color:var(--accent); color:var(--accent); }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="{% url 'customers:customer_detail' customer.pk %}" class="back-link">
+  <i class="ti ti-arrow-left"></i> Back to {{ customer.name }}
+</a>
+
+<div class="confirm-card">
+  <div class="confirm-icon"><i class="ti ti-lock"></i></div>
+  <div class="confirm-title">Block Customer</div>
+  <div class="confirm-sub">
+    You are about to block <strong>{{ customer.name }}</strong> (NIC: {{ customer.nic }}).
+    Blocked customers cannot be selected for new sales or installment plans.
+  </div>
+
+  <form method="POST">
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label">Reason for blocking</label>
+      <textarea name="reason" class="form-textarea" placeholder="e.g. Overdue payments, requested by manager…" required></textarea>
+    </div>
+    <div class="confirm-actions">
+      <button type="submit" class="btn-danger"><i class="ti ti-lock"></i> Confirm Block</button>
+      <a href="{% url 'customers:customer_detail' customer.pk %}" class="btn-cancel"><i class="ti ti-x"></i> Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

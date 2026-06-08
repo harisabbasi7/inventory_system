@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment History — Invoice #{{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Payment History</h2>
+        <p class="text-muted">Invoice #{{ invoice.invoice_number }} &mdash; {{ invoice.customer.name }}</p>
+    </div>
+    <a href="{% url 'sales:installment_detail' invoice.installment_plan.id %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to Plan
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-history me-2"></i>All Payments
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Installment #</th>
+                        <th>Amount Paid</th>
+                        <th>Method</th>
+                        <th>Received By</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.date_paid|date:"Y-m-d H:i" }}</td>
+                        <td>#{{ payment.schedule.installment_number }}</td>
+                        <td class="text-success fw-bold">Rs.{{ payment.amount_paid|floatformat:2 }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ payment.payment_method|title }}</span>
+                        </td>
+                        <td>{{ payment.received_by.get_full_name|default:payment.received_by.username }}</td>
+                        <td>{{ payment.notes|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                            No payments recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% if payments %}
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="2">Total</th>
+                        <th class="text-success">
+                            Rs{% with total=0 %}
+                            {% for p in payments %}{{ p.amount_paid|add:total }}{% endfor %}
+                            {% endwith %}
+                            <!-- Use the view-calculated total below -->
+                        </th>
+                        <th colspan="3"></th>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

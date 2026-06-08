@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Returns — Inventory System{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background:var(--bg) !important; }
+  .main-content { background:var(--bg) !important; padding:28px 28px 48px !important; }
+
+  .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .page-header h2 { font-family:'DM Serif Display',serif; font-size:26px; color:var(--ink); margin:0 0 3px; }
+  .page-header p  { font-size:13px; color:var(--muted); margin:0; }
+
+  .btn-accent { display:inline-flex; align-items:center; gap:7px; padding:9px 18px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; transition:background 0.15s; font-family:'Syne',sans-serif; }
+  .btn-accent:hover { background:#4a38d4; color:#fff; }
+
+  .filter-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); padding:14px 18px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .filter-row  { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .filter-select { padding:7px 12px; border-radius:10px; border:0.5px solid var(--border); background:var(--surface2); color:var(--ink); font-size:12px; font-family:'Syne',sans-serif; outline:none; appearance:none; }
+  .filter-btn   { padding:7px 16px; border-radius:10px; border:none; background:var(--accent); color:#fff; font-size:12px; font-weight:700; cursor:pointer; font-family:'Syne',sans-serif; }
+  .filter-clear { padding:7px 12px; border-radius:10px; border:0.5px solid var(--border); background:transparent; color:var(--muted); font-size:12px; cursor:pointer; text-decoration:none; }
+  .filter-clear:hover { color:var(--rose); border-color:var(--rose); }
+
+  .table-card { background:var(--surface); border:0.5px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; }
+  .table-card-head { padding:14px 20px; border-bottom:0.5px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .table-card-title { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+
+  .ret-table { width:100%; border-collapse:collapse; }
+  .ret-table th { font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); padding:10px 16px; text-align:left; border-bottom:0.5px solid var(--border); background:var(--surface2); white-space:nowrap; }
+  .ret-table td { font-size:13px; padding:12px 16px; border-bottom:0.5px solid var(--border); color:var(--ink2); vertical-align:middle; }
+  .ret-table tr:last-child td { border-bottom:none; }
+  .ret-table tr:hover td { background:var(--surface2); }
+
+  .mono { font-family:'DM Mono',monospace; font-size:12px; }
+  .inv-num { font-family:'DM Mono',monospace; font-weight:700; color:var(--accent); font-size:12px; }
+
+  .badge { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+  .badge-pending  { background:rgba(245,166,35,0.14);  color:#b07400; }
+  .badge-approved { background:rgba(0,196,154,0.12);   color:#009977; }
+  .badge-rejected { background:rgba(232,65,125,0.12);  color:var(--rose); }
+  .badge-cash     { background:rgba(0,196,154,0.1);    color:#009977; }
+  .badge-credit   { background:rgba(92,71,245,0.1);    color:var(--accent); }
+
+  .action-link { font-size:12px; color:var(--accent); font-weight:600; text-decoration:none; margin-right:8px; transition:opacity 0.15s; }
+  .action-link:hover { opacity:0.7; }
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-state i { font-size:40px; display:block; margin-bottom:12px; opacity:0.35; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2><i class="ti ti-arrow-back me-2" style="color:var(--accent)"></i>Returns</h2>
+    <p>Manage customer return requests and refunds</p>
+  </div>
+  <a href="{% url 'returns:return_create' %}" class="btn-accent">
+    <i class="ti ti-plus"></i> New Return
+  </a>
+</div>
+
+<!-- Filters -->
+<div class="filter-card">
+  <form method="GET" class="filter-row">
+    <select name="status" class="filter-select">
+      <option value="">All statuses</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="filter-btn"><i class="ti ti-filter me-1"></i>Filter</button>
+    {% if status_filter %}<a href="{% url 'returns:return_list' %}" class="filter-clear"><i class="ti ti-x me-1"></i>Clear</a>{% endif %}
+  </form>
+</div>
+
+<!-- Table -->
+<div class="table-card">
+  <div class="table-card-head">
+    <span class="table-card-title">All Returns</span>
+    <span style="font-size:12px;color:var(--muted)">{{ returns.count }} total</span>
+  </div>
+
+  {% if returns %}
+  <div style="overflow-x:auto;">
+    <table class="ret-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Invoice</th>
+          <th>Customer</th>
+          <th>Date</th>
+          <th>Refund Amount</th>
+          <th>Refund Type</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ret in returns %}
+        <tr>
+          <td><span class="mono" style="font-weight:700">RET-{{ ret.pk|stringformat:"04d" }}</span></td>
+          <td><span class="inv-num">{{ ret.invoice.invoice_number }}</span></td>
+          <td>
+            <div style="font-weight:600;color:var(--ink)">{{ ret.invoice.customer.name|default:"Walk-in" }}</div>
+            {% if ret.invoice.customer.phone %}<div style="font-size:11px;color:var(--muted)">{{ ret.invoice.customer.phone }}</div>{% endif %}
+          </td>
+          <td><span class="mono" style="color:var(--muted)">{{ ret.return_date|date:"M d, Y" }}</span></td>
+          <td><span class="mono" style="font-weight:700;color:var(--ink)">Rs. {{ ret.refund_amount|floatformat:2 }}</span></td>
+          <td><span class="badge badge-{{ ret.refund_type }}">{{ ret.get_refund_type_display }}</span></td>
+          <td>
+            <span class="badge badge-{{ ret.status }}">
+              {% if ret.status == 'pending' %}<i class="ti ti-clock" style="font-size:10px"></i>
+              {% elif ret.status == 'approved' %}<i class="ti ti-check" style="font-size:10px"></i>
+              {% else %}<i class="ti ti-x" style="font-size:10px"></i>{% endif %}
+              {{ ret.get_status_display }}
+            </span>
+          </td>
+          <td>
+            <a href="{% url 'returns:return_detail' ret.pk %}" class="action-link"><i class="ti ti-eye me-1"></i>View</a>
+            {% if ret.status == 'pending' %}
+            <a href="{% url 'returns:return_approve' ret.pk %}" class="action-link" style="color:#009977"><i class="ti ti-check me-1"></i>Approve</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="ti ti-arrow-back"></i>
+    <p>{% if status_filter %}No returns with status "{{ status_filter }}"{% else %}No returns yet{% endif %}</p>
+    <a href="{% url 'returns:return_create' %}" class="btn-accent" style="display:inline-flex;margin-top:14px;">
+      <i class="ti ti-plus me-1"></i> Create First Return
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
